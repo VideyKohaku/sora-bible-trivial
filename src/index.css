@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #0f1b33;
+  --bg-surface: #172748;
+  --bg-card: #0b3d2e;
+  --accent: #e8b73a;
+  --accent-secondary: #b3202a;
+  --text-primary: #f7f5ee;
+  --text-muted: #b8c4dd;
+  --font-display: 'Silkscreen', 'Be Vietnam Pro', monospace;
+  --font-body: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-pixel {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+/* ==========================================================================
+   STYLE VARIANT: PIXEL (Default)
+   ========================================================================== */
+[data-style='pixel'] .game-card {
+  background-color: var(--bg-surface);
+  border: 3px solid var(--text-primary);
+  box-shadow: 4px 4px 0px #060b16;
+  border-radius: 0px;
+}
+
+[data-style='pixel'] .game-card-accent {
+  background-color: var(--bg-card);
+  border: 3px solid var(--accent);
+  box-shadow: 4px 4px 0px #060b16;
+  border-radius: 0px;
+}
+
+[data-style='pixel'] .game-btn {
+  border: 3px solid #060b16;
+  box-shadow: 0 4px 0 #060b16;
+  border-radius: 0px;
+  font-weight: 700;
+  transition: transform 60ms ease, box-shadow 60ms ease;
+}
+
+[data-style='pixel'] .game-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #060b16;
+}
+
+[data-style='pixel'] .board-tile {
+  border: 2px solid rgba(247, 245, 238, 0.35);
+  box-shadow: 2px 2px 0 #060b16;
+  border-radius: 0px;
+}
+
+[data-style='pixel'] svg {
+  image-rendering: pixelated;
+}
+
+/* ==========================================================================
+   STYLE VARIANT: COZY / CLASSIC FALLBACKS
+   ========================================================================== */
+[data-style='cozy'] .game-card,
+[data-style='classic'] .game-card {
+  background-color: var(--bg-surface);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+  border-radius: 14px;
+}
+
+[data-style='cozy'] .game-card-accent,
+[data-style='classic'] .game-card-accent {
+  background-color: var(--bg-card);
+  border: 2px solid var(--accent);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+  border-radius: 14px;
+}
+
+[data-style='cozy'] .game-btn,
+[data-style='classic'] .game-btn {
+  border-radius: 10px;
+  font-weight: 700;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+[data-style='cozy'] .board-tile,
+[data-style='classic'] .board-tile {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+}
+
+/* Pixel snow animation */
+@keyframes pixelSnowFall {
+  0% {
+    transform: translateY(-10vh);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(105vh);
+    opacity: 0.25;
+  }
+}
+
+.pixel-snow {
+  animation: pixelSnowFall linear infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+.pixel-star {
+  animation: twinkle 2.4s steps(2, end) infinite;
+}
