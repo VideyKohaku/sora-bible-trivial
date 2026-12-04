@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { computeRankings } from '../game/engine';
 import { BIBLICAL_TOKENS, BiblicalCharacterSvg } from '../game/themeAssets';
 import { GamePack, GameState } from '../game/types';
-import { fetchRoomByCode, subscribeToRoom } from '../lib/api';
+import { transport } from '../transport';
 import { getPublicBaseUrl } from '../lib/supabase';
 import { Background, playChiptune, unlockAudio, useCountdown } from './Background';
 import { Board } from './Board';
@@ -27,7 +27,7 @@ export const DisplayView: React.FC<DisplayViewProps> = ({ roomCode }) => {
     let active = true;
 
     const load = async () => {
-      const bundle = await fetchRoomByCode(roomCode);
+      const bundle = await transport.getRoom(roomCode);
       if (!active) return;
       if (!bundle) {
         setError(`Không tìm thấy phòng "${roomCode}".`);
@@ -40,7 +40,7 @@ export const DisplayView: React.FC<DisplayViewProps> = ({ roomCode }) => {
       const qr = await QRCode.toDataURL(joinUrl, { width: 260, margin: 1 });
       if (active) setQrDataUrl(qr);
 
-      cleanup = subscribeToRoom({
+      cleanup = transport.subscribe({
         roomId: bundle.id,
         code: bundle.code,
         onState: (next) => {

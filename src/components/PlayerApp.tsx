@@ -2,13 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { computeRankings } from '../game/engine';
 import { BIBLICAL_TOKENS, BiblicalCharacterSvg } from '../game/themeAssets';
 import { GamePack, GameState } from '../game/types';
-import {
-  fetchRoomByCode,
-  getTransportModeLabel,
-  joinRoomAsPlayer,
-  sendPlayerCommand,
-  subscribeToRoom,
-} from '../lib/api';
+import { transport } from '../transport';
 import { Background, useCountdown } from './Background';
 
 interface PlayerSession {
@@ -50,7 +44,7 @@ export const PlayerApp: React.FC<PlayerAppProps> = ({ initialCode = '' }) => {
       const saved = JSON.parse(raw) as PlayerSession;
       if (!initialCode || saved.code === initialCode.toUpperCase()) {
         void (async () => {
-          const bundle = await fetchRoomByCode(saved.code);
+          const bundle = await transport.getRoom(saved.code);
           if (!bundle) {
             localStorage.removeItem(SESSION_KEY);
             return;
@@ -78,7 +72,7 @@ export const PlayerApp: React.FC<PlayerAppProps> = ({ initialCode = '' }) => {
     if (session || codeInput.trim().length < 4) return;
     let active = true;
     const loadPreview = async () => {
-      const bundle = await fetchRoomByCode(codeInput.trim());
+      const bundle = await transport.getRoom(codeInput.trim());
       if (!active) return;
       if (bundle) {
         setPreviewPack(bundle.packSnapshot);
@@ -99,7 +93,7 @@ export const PlayerApp: React.FC<PlayerAppProps> = ({ initialCode = '' }) => {
   useEffect(() => {
     if (!session) return;
     setConnected(true);
-    const unsubscribe = subscribeToRoom({
+    const unsubscribe = transport.subscribe({
       roomId: session.roomId,
       code: session.code,
       playerId: session.playerId,
@@ -153,7 +147,7 @@ export const PlayerApp: React.FC<PlayerAppProps> = ({ initialCode = '' }) => {
     }
     setBusy(true);
     try {
-      const bundle = await fetchRoomByCode(codeInput.trim());
+      const bundle = await transport.getRoom(codeInput.trim());
       if (!bundle) {
         setError('Không tìm thấy phòng với mã này.');
         return;
@@ -168,7 +162,7 @@ export const PlayerApp: React.FC<PlayerAppProps> = ({ initialCode = '' }) => {
         return;
       }
 
-      const player = await joinRoomAsPlayer({
+      const player = await transport.joinAsPlayer({
         roomId: bundle.id,
         code: bundle.code,
         teamId,
@@ -197,7 +191,7 @@ export const PlayerApp: React.FC<PlayerAppProps> = ({ initialCode = '' }) => {
     if (!session || !state) return;
     setBusy(true);
     try {
-      await sendPlayerCommand({
+      await transport.sendCommand({
         roomId: session.roomId,
         code: session.code,
         playerId: session.playerId,
@@ -216,7 +210,7 @@ export const PlayerApp: React.FC<PlayerAppProps> = ({ initialCode = '' }) => {
     if (!session || !state) return;
     setBusy(true);
     try {
-      await sendPlayerCommand({
+      await transport.sendCommand({
         roomId: session.roomId,
         code: session.code,
         playerId: session.playerId,
@@ -233,7 +227,7 @@ export const PlayerApp: React.FC<PlayerAppProps> = ({ initialCode = '' }) => {
     if (!session || !state) return;
     setBusy(true);
     try {
-      await sendPlayerCommand({
+      await transport.sendCommand({
         roomId: session.roomId,
         code: session.code,
         playerId: session.playerId,
@@ -270,7 +264,7 @@ export const PlayerApp: React.FC<PlayerAppProps> = ({ initialCode = '' }) => {
             <div className="text-center">
               <p className="font-pixel text-xs text-[var(--accent)]">REMOTE NGƯỜI CHƠI</p>
               <h1 className="mt-1 font-pixel text-xl text-white">THAM GIA ĐOÀN LỮ HÀNH</h1>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">Chế độ: {getTransportModeLabel()}</p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">Chế độ: {transport.modeLabel}</p>
             </div>
 
             {error && <div className="bg-rose-900/80 p-2.5 text-xs text-rose-200">{error}</div>}
@@ -576,7 +570,7 @@ export const PlayerApp: React.FC<PlayerAppProps> = ({ initialCode = '' }) => {
         </main>
 
         <footer className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-          <span>{getTransportModeLabel()}</span>
+          <span>{transport.modeLabel}</span>
           <button
             onClick={() => {
               localStorage.removeItem(SESSION_KEY);

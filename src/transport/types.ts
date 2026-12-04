@@ -1,0 +1,66 @@
+import { GamePack, GameState, PlayerState } from '../game/types';
+
+export type CommandKind = 'submit_answer' | 'request_roll' | 'select_target';
+
+export interface RoomCommand {
+  id: string;
+  room_id: string;
+  player_id: string;
+  turn_number: number;
+  kind: CommandKind;
+  payload: Record<string, unknown>;
+  status: 'pending' | 'processed' | 'rejected';
+  client_request_id: string;
+  created_at: string;
+}
+
+export interface RoomBundle {
+  id: string;
+  code: string;
+  stateVersion: number;
+  packSnapshot: GamePack;
+  gameState: GameState;
+}
+
+export interface SubscribeArgs {
+  roomId: string;
+  code: string;
+  playerId?: string;
+  onState: (state: GameState) => void;
+  onCommand?: (cmd: RoomCommand) => void;
+  onPlayersChange?: (players: PlayerState[]) => void;
+  onPresenceChange?: (onlinePlayerIds: Set<string>) => void;
+}
+
+// System design 11.3. serverNow / joinAsDisplay are added in Phase 2 together with their callers.
+export interface RoomTransport {
+  modeLabel: string;
+  createRoom(params: {
+    code: string;
+    hostToken: string;
+    packSnapshot: GamePack;
+    initialState: GameState;
+  }): Promise<RoomBundle>;
+  getRoom(code: string): Promise<RoomBundle | null>;
+  commitState(params: {
+    roomId: string;
+    code: string;
+    hostToken: string;
+    expectedVersion: number;
+    nextState: GameState;
+    processedCommandIds?: string[];
+    rejectedCommandIds?: string[];
+  }): Promise<GameState>;
+  joinAsPlayer(params: { roomId: string; code: string; teamId: string; name: string }): Promise<PlayerState>;
+  kickPlayer(params: { roomId: string; code: string; hostToken: string; playerId: string }): Promise<void>;
+  sendCommand(params: {
+    roomId: string;
+    code: string;
+    playerId: string;
+    turnNumber: number;
+    kind: CommandKind;
+    payload: Record<string, unknown>;
+  }): Promise<void>;
+  fetchPendingCommands(roomId: string, code: string): Promise<RoomCommand[]>;
+  subscribe(args: SubscribeArgs): () => void;
+}

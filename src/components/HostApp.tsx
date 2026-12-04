@@ -15,18 +15,7 @@ import {
   StyleVariant,
   TeamPreset,
 } from '../game/types';
-import {
-  commitHostState,
-  createRoom,
-  fetchPendingCommands,
-  fetchRoomByCode,
-  generateRoomCode,
-  generateToken,
-  getTransportModeLabel,
-  kickPlayerFromRoom,
-  RoomCommand,
-  subscribeToRoom,
-} from '../lib/api';
+import { generateRoomCode, generateToken, RoomCommand, transport } from '../transport';
 import { getPublicBaseUrl } from '../lib/supabase';
 import { Background, playChiptune, unlockAudio, useCountdown } from './Background';
 import { Board } from './Board';
@@ -117,7 +106,7 @@ export const HostApp: React.FC<HostAppProps> = ({ initialCode }) => {
   }, [initialCode]);
 
   const resumeRoom = async (saved: HostSession) => {
-    const bundle = await fetchRoomByCode(saved.code);
+    const bundle = await transport.getRoom(saved.code);
     if (!bundle) {
       setError(`Phòng ${saved.code} không còn tồn tại.`);
       localStorage.removeItem(HOST_SESSION_KEY);
@@ -147,7 +136,7 @@ export const HostApp: React.FC<HostAppProps> = ({ initialCode }) => {
         if (action.type !== 'RESTORE_SNAPSHOT' && action.type !== 'SYNC_PLAYERS' && next !== cur) {
           setUndoStack((prev) => [...prev.slice(-2), cur]);
         }
-        const saved = await commitHostState({
+        const saved = await transport.commitState({
           roomId: sess.roomId,
           code: sess.code,
           hostToken: sess.hostToken,
@@ -215,13 +204,13 @@ export const HostApp: React.FC<HostAppProps> = ({ initialCode }) => {
     });
 
     // Nạp lệnh pending còn sót (nếu host vừa refresh)
-    void fetchPendingCommands(session.roomId, session.code).then(async (cmds) => {
+    void transport.fetchPendingCommands(session.roomId, session.code).then(async (cmds) => {
       for (const cmd of cmds) {
         await handleIncomingCommand(cmd);
       }
     });
 
-    const unsubscribe = subscribeToRoom({
+    const unsubscribe = transport.subscribe({
       roomId: session.roomId,
       code: session.code,
       onState: () => {
@@ -347,7 +336,7 @@ export const HostApp: React.FC<HostAppProps> = ({ initialCode }) => {
         settings,
       });
 
-      const created = await createRoom({
+      const created = await transport.createRoom({
         code,
         hostToken,
         packSnapshot: customizedPack,
@@ -393,7 +382,7 @@ export const HostApp: React.FC<HostAppProps> = ({ initialCode }) => {
             <div>
               <p className="font-pixel text-xs text-[var(--accent)]">HOST CONTROLLER</p>
               <h1 className="font-pixel text-2xl sm:text-3xl text-white">ĐƯỜNG ĐẾN BẾT-LÊ-HEM</h1>
-              <p className="text-xs text-[var(--text-muted)]">Chế độ kết nối: {getTransportModeLabel()}</p>
+              <p className="text-xs text-[var(--text-muted)]">Chế độ kết nối: {transport.modeLabel}</p>
             </div>
             {savedSession && (
               <button
@@ -998,7 +987,7 @@ export const HostApp: React.FC<HostAppProps> = ({ initialCode }) => {
                           <button
                             title="Kick người chơi"
                             onClick={async () => {
-                              await kickPlayerFromRoom({
+                              await transport.kickPlayer({
                                 roomId: session.roomId,
                                 code: session.code,
                                 hostToken: session.hostToken,
