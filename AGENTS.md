@@ -1,5 +1,9 @@
 # Workspace Rules
 
+## Ngôn ngữ trong code
+
+Mọi thứ thuộc về code (tên biến, comment, log, thông báo lỗi nội bộ, SQL, script) viết bằng **tiếng Anh**. Tài liệu thiết kế (`documents/*.md`) và chữ hiển thị cho người chơi giữ tiếng Việt.
+
 ## Review thiết kế (Product & Tech) trước khi chỉnh sửa
 
 Với mọi yêu cầu liên quan đến **thiết kế sản phẩm** (game design, luật chơi, cân bằng, UX/UI) hoặc **thiết kế kỹ thuật** (system design, kiến trúc, tech stack, data model, state machine, bảo mật, hạ tầng), agent **bắt buộc phải review và đánh giá yêu cầu trước khi chỉnh sửa bất kỳ tài liệu hay code nào**:

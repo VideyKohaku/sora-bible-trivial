@@ -3,7 +3,9 @@
 > Tài liệu giải pháp kỹ thuật: kiến trúc, module, dữ liệu, đồng bộ realtime, bảo mật, lộ trình.
 > Mỗi mục tách rõ **Hiện trạng** (đối chiếu trực tiếp với code) và **Mục tiêu** (kiến trúc cần đạt).
 >
-> **Phiên bản:** 1.1 | **Tài liệu liên quan:** `01-game-design.md` (bản 1.1)
+> **Phiên bản:** 1.2 | **Tài liệu liên quan:** `01-game-design.md` (bản 1.2)
+>
+> **Thay đổi 1.2:** xúc xắc hiển thị thành **Ngôi sao dẫn lối** (chỉ đổi UI và chữ). Tên nội bộ giữ nguyên: `diceType`, `diceResult`, `ROLL`, `request_roll`, `rollerId` (xem 9.4). Không đổi engine, data model, RPC.
 >
 > **Thay đổi 1.1:** đối chiếu lại hiện trạng theo code; tách engine theo hệ thống luật; `RoomTransport` với 2 adapter (Supabase, Local); app chia folder `host` / `player` / `display` dùng Context + hook; phát state qua **Broadcast private từ database**; host đăng nhập ẩn danh (`host_auth_uid`); siết RLS; ân hạn 500ms cho lệnh sát giờ; bù lệch đồng hồ; pack dạng dữ liệu (chuẩn bị cho upload pack); ánh xạ luật GDD 1.1; ưu tiên deploy Vercel.
 
@@ -118,7 +120,7 @@
 |---|---|
 | **Host Controller** (`#host=CODE`) | Giữ `host_token`, là **người ghi duy nhất**, chạy engine, nhận lệnh từ phone, tự chuyển phase khi hết giờ. Mở trên laptop hoặc tablet riêng |
 | **Display** (`#display=CODE&k=KEY`) | Chỉ đọc. Chiếu board, câu hỏi, timer; nút bật âm thanh; Screen Wake Lock |
-| **Player app** (`#player=CODE`) | Hiển thị theo phase, gửi lệnh (chọn độ khó, đáp án, tung xúc xắc, chọn mục tiêu) |
+| **Player app** (`#player=CODE`) | Hiển thị theo phase, gửi lệnh (chọn độ khó, đáp án, dẫn lối, chọn mục tiêu) |
 | **Supabase** | Postgres (snapshot, lệnh, người chơi), RPC `SECURITY DEFINER`, Realtime (Broadcast private + Presence), Anonymous Auth, `pg_cron` |
 | **Local adapter** | Thay Supabase khi không có cấu hình: localStorage + BroadcastChannel, **chỉ trong một trình duyệt** (nhiều tab) |
 | **Content** | Pack (dữ liệu theo schema `GamePack`, bundle cùng app) và Question Bank (chỉ host nạp) |
@@ -298,7 +300,7 @@ Một SPA, định tuyến bằng **hash** (không cần rewrite trên Vercel).
 | `engine/turn.ts` | `beginTurn`, `nextTurn` (skip, lượt thêm), `roundNumber`, vòng cuối |
 | `engine/timing.ts` | Tính `answerDurationSec` và `phaseDeadline` |
 | `engine/questions.ts` | `pickQuestion(used, {difficulty, isFinal})`, `toPublicQuestion`, chấm |
-| `engine/movement.ts` | Xúc xắc, `stepsFor(turn)`, Cổng đích, `clampEventMove` |
+| `engine/movement.ts` | Sinh số bước dẫn lối (`diceResult`), `stepsFor(turn)`, Cổng đích, `clampEventMove` |
 | `engine/tiles.ts` | Chia nhánh theo loại ô |
 | `engine/effects.ts` | Áp dụng hiệu ứng thẻ, shield, swap |
 | `engine/events.ts` | Thử thách, sự kiện cả phòng |
@@ -315,7 +317,7 @@ Một SPA, định tuyến bằng **hash** (không cần rewrite trên Vercel).
 - **Chọn độ khó:** `BEGIN_TURN` → nếu `position === N-2` thì `READ` với `isFinal`; nếu có `forcedDifficulty` thì `READ` với độ khó đó; còn lại `CHOOSE_DIFFICULTY` (deadline `CHOOSE_SEC`). `TIME_EXPIRED` ở phase này → `medium`.
 - **Thời gian trả lời:** `base = question.timeLimitSec ?? DIFFICULTY[d].sec` (chung kết `FINAL_SEC`); nếu `halveAnswerTime` thì `max(MIN_ANSWER_SEC, round(base/2))`; `answerTimeOverrideSec` (host chỉnh tay) đè lên tất cả. Modifier dùng một lần rồi xóa.
 - **Đúng câu thường:** `stars += question.points ?? DIFFICULTY[d].stars`, `correctCount++`, ghi `turn.difficultyBonus` và `turn.catchUpBonus` (= 1 nếu `max(position các đội) − position ≥ CATCH_UP_GAP`, tính tại `REVEAL`).
-- **Di chuyển bằng xúc xắc:** `steps = dice + difficultyBonus + catchUpBonus`; `to = min(from + steps, N-2)`. Nếu `to === N-2` → `READ` với `isFinal` ngay, **không** resolve ô.
+- **Di chuyển bằng dẫn lối:** `steps = diceResult + difficultyBonus + catchUpBonus`; `to = min(from + steps, N-2)`. Nếu `to === N-2` → `READ` với `isFinal` ngay, **không** resolve ô.
 - **Di chuyển do sự kiện** (`move`, `moveTo`, câu thưởng, thử thách): giới hạn ±`EVENT_MOVE_CAP` (trừ `moveTo`), chặn trong `[0, N-2]`, **không** resolve ô mới; đến `N-2` thì thi chung kết ở lượt sau.
 - **`swapPosition`:** ứng viên = các đội có `position` lớn nhất trong số `from < position < N-2`. 0 ứng viên → +2⭐. 1 → đổi ngay. Nhiều → `SELECT_TARGET` (deadline `SELECT_TARGET_SEC`, hết giờ chọn ứng viên đầu tiên theo `turnOrder`). Mục tiêu có `shield` → tiêu hao shield, không đổi.
 - **`shield`** chặn 1 hiệu ứng bất lợi của chính đội (`move<0`, `addPoints<0`, `skipTurn`, `timePenalty`) hoặc việc bị chọn để đổi chỗ. `forceDifficulty` không phải bất lợi.
@@ -402,7 +404,7 @@ Một SPA, định tuyến bằng **hash** (không cần rewrite trên Vercel).
 | `REVEAL` | `isBonus` | áp thưởng nếu đúng → `TURN_START` | — |
 | `REVEAL` | Câu thường + Đúng | `ROLL` | — |
 | `REVEAL` | Câu thường + Sai | `TURN_START` (đội kế) | — |
-| `ROLL` | Roller tung | `MOVE` | — |
+| `ROLL` | Người dẫn lối bấm "Dẫn lối" | `MOVE` | — |
 | `MOVE` | Tới hoặc vượt `N-2` | `READ` (`isFinal`, không resolve ô) | `READ_SEC` |
 | `MOVE` | Dừng ở ô thường | `RESOLVE_TILE` | — |
 | `RESOLVE_TILE` | Ô Cơ hội | `CHANCE_CARD` → (câu thưởng: `READ` + `isBonus`; swap nhiều ứng viên: chờ `SELECT_TARGET`) → `TURN_START` | `SELECT_TARGET_SEC` |
@@ -417,21 +419,35 @@ Một SPA, định tuyến bằng **hash** (không cần rewrite trên Vercel).
 - **Hiện trạng:** host bấm chuyển phần lớn phase; có `phaseDeadline` và auto `TIME_EXPIRED` ở Host Controller.
 - **Mục tiêu:** phase có deadline tự chuyển (`useAutoAdvance`), host vẫn bấm chuyển sớm được. `REVEAL`, `CHALLENGE` và sự kiện cả phòng luôn chờ host (MC dẫn).
 
+### 9.4 Ngôi sao dẫn lối (hiển thị của `ROLL`)
+- **Tên nội bộ giữ nguyên** để tránh đổi engine, RPC và test: `settings.diceType` (`d6` = 6 sao, `d4` = 4 sao), `turn.diceResult` (số bước dẫn lối), phase/action `ROLL`, lệnh `request_roll`, `rollerId` (Người dẫn lối). Chỉ chữ trên UI đổi.
+- **Số do host sinh** như cũ (single writer, AC-1). Hiệu ứng chỉ chạy ở Display và Player, đọc `diceResult` từ GameState; **luôn dừng ở đúng `diceResult`**, không random riêng trên từng máy.
+- **Hiệu ứng:** vệt sáng chạy qua `diceType` sao, chậm dần, dừng ở sao `diceResult` trong ~2.5s (trong khung ~5s của `ROLL`/`MOVE`).
+- **Vào lại giữa chừng:** máy nhận state khi đã có `diceResult` (reconnect, mở Display muộn) hiện ngay sao kết quả, không chạy lại hiệu ứng.
+- **`prefers-reduced-motion`:** bỏ hiệu ứng, hiện ngay sao kết quả.
+
 ---
 
 ## 10. Data model
 
-### 10.1 Hiện trạng (`supabase/schema.sql`)
+### 10.1 Hiện trạng (`supabase/schema.sql`, đã áp 2026-12-04)
 
-| Bảng / đối tượng | Cột chính | Ghi chú |
+Phần database của 10.2 đã áp lên Supabase và qua kiểm chứng Phase 0 (12.4). Client chưa dùng các phần mới (xem 11.1).
+
+| Bảng / đối tượng | Cột chính | Quyền |
 |---|---|---|
-| `rooms` | `code` (unique), `host_token_hash`, `phase`, `state_version`, `is_locked`, `settings`, `pack_snapshot`, `current_turn` (GameState), `last_activity` | RLS `using(false)` cho mọi thao tác; ghi qua RPC |
-| `teams` | `room_id`, `name`, `color`, `token_key`, `slogan`, `turn_order` | `select using(true)` |
-| `players` | `room_id`, `team_key`, `auth_uid`, `name`, `role` | `select using(true)`; insert chính mình |
-| `commands` | `room_id`, `player_id`, `auth_uid`, `turn_number`, `kind` (CHECK 3 loại), `payload`, `status`, `client_request_id` (unique theo phòng) | insert chính mình; `select using(true)` |
-| `answers` | nhật ký | `select using(true)` |
-| view `rooms_public` | mọi cột trừ `host_token_hash` | **Không có RLS** |
-| RPC | `create_game_room`, `get_room_by_code`, `host_commit_state` (token + CAS + đánh dấu lệnh), `host_kick_player` | `SECURITY DEFINER` |
+| `rooms` | `code` (unique), `host_token_hash`, `host_auth_uid`, `display_key_hash`, `phase`, `state_version`, `is_locked`, `settings`, `pack_snapshot`, `current_turn` (GameState), `last_activity` | Không policy: chỉ truy cập qua RPC |
+| `room_displays` | `room_id`, `auth_uid` | Không policy: chỉ ghi qua `join_as_display` |
+| `teams` | `room_id`, `name`, `color`, `token_key`, `slogan`, `turn_order` | `select`: thành viên phòng |
+| `players` | `room_id`, `team_key`, `auth_uid` (not null), `name`, `role` | `select`: chính mình hoặc thành viên phòng; `insert`: `auth_uid = auth.uid()` |
+| `commands` | `room_id`, `player_id`, `auth_uid`, `turn_number`, `kind` (CHECK 4 loại, có `choose_difficulty`), `payload`, `status`, `client_request_id` (unique theo phòng) | `insert`: chính mình, đúng phòng; `select`: host của phòng hoặc người gửi |
+| `answers` | nhật ký | `select`: host của phòng |
+| `realtime.messages` | | `select`: thành viên phòng theo topic `room:CODE`; `insert`: chỉ `presence` |
+| Helper | `hash_host_token`, `is_room_host`, `is_room_member`, `is_room_member_by_topic` | `SECURITY DEFINER`, `search_path = ''` |
+| RPC | `create_game_room` (cần đăng nhập, trả `display_key`), `get_room_by_code`, `host_commit_state` (token + CAS + đánh dấu lệnh + `realtime.send`), `host_kick_player`, `join_as_display`, `claim_host`, `server_now` | `SECURITY DEFINER` |
+| Publication | `commands`, `players` | Bỏ `rooms` |
+
+Migration chạy lại được (`drop policy if exists`, kiểm publication trước khi thêm/bớt). Policy `select` của `players` phải có `auth_uid = auth.uid()` vì `insert ... returning` cần đọc dòng vừa tạo, mà `is_room_member` chưa thấy dòng đó.
 
 ### 10.2 Mục tiêu
 
@@ -502,7 +518,7 @@ Kích thước ước tính: 30 player + 6 đội + turn ≈ 5–6 KB (OC-5).
 
 | # | Vấn đề | Hậu quả |
 |---|---|---|
-| R1 | Policy `rooms ... using(false)` chặn cả SELECT; Realtime áp RLS cho `postgres_changes` | **[Cần kiểm chứng]** Phone/Display ở chế độ Supabase có thể không nhận được state nào. Chế độ Local không bị, nên lỗi dễ bị che khi test |
+| R1 | Policy `rooms ... using(false)` chặn cả SELECT; Realtime áp RLS cho `postgres_changes` | Phone/Display ở chế độ Supabase không nhận được state. **DB đã sửa** (Broadcast private, Phase 0 xác nhận player/display nhận state); client vẫn nghe `postgres_changes` nên cần Phase 2 |
 | R2 | Hai lệnh đến gần nhau: hai `dispatch` cùng đọc một `stateRef` | Commit sau bị CAS từ chối hoặc lệnh bị mất |
 | R8 | Mỗi lần có người join, mọi phone query lại `players` | ~900 query trong lobby 30 người |
 | — | `postgres_changes` trên `rooms` gửi cả dòng (kèm `pack_snapshot`) | Vượt OC-5, tốn quota |
@@ -547,7 +563,7 @@ Kích thước ước tính: 30 player + 6 đội + turn ≈ 5–6 KB (OC-5).
 3. Host mở trả lời (hoặc hết `READ_SEC`) → `ANSWER` → commit.
 4. Captain bấm đáp án → lệnh `submit_answer` → host validate (+ `created_at ≤ phaseDeadline + 500ms`) → `SUBMIT_ANSWER` → commit, đánh dấu lệnh `processed`.
 5. Host bấm công bố → `REVEAL`: host chấm, ghi `correctAnswerIndex`, `difficultyBonus`, `catchUpBonus`.
-6. Đúng: Roller bấm → `request_roll` → `ROLL` (host sinh số) → `MOVE` → `RESOLVE_TILE` hoặc chung kết nếu tới `N-2`.
+6. Đúng: Người dẫn lối bấm "Dẫn lối" → `request_roll` → `ROLL` (host sinh số; Display/Player chạy hiệu ứng sao, xem 9.4) → `MOVE` → `RESOLVE_TILE` hoặc chung kết nếu tới `N-2`.
 7. Hết lượt: `NEXT_TURN` → xoay role, chuyển đội, cập nhật vòng.
 
 ---
@@ -583,6 +599,8 @@ Mức mục tiêu: **người chơi tò mò hoặc nghịch** (mở DevTools, th
 | **C: Race** | Hai captain bấm đồng thời với lúc host công bố; hai tab Host ghi cùng lúc | Lost update (AC-8) |
 | **D: Nghe lén / giả mạo** | Client không thuộc phòng subscribe `room:CODE`; client thuộc phòng thử `send` event `state` | Vi phạm SC-5 |
 | **E: Liệt kê** | `select` trên `rooms`, `players`, `commands`, `answers` không filter | Vi phạm SC-4 |
+
+**Kết quả Phase 0 (2026-12-04, `scripts/phase0-verify.mjs`, 43/43 đạt):** B, D, E đạt ở tầng database; Player/Display nhận state qua Broadcast private, người lạ không subscribe được, player gửi event `state` giả thì không ai nhận. Lần chạy đầu host gặp `MissingPartition` khi subscribe (project mới, tự hết ở lần sau): client cần subscribe lại khi `CHANNEL_ERROR`. Chưa kiểm: A, C, presence trên kênh private, player bị kick có mất quyền nhận broadcast không.
 
 ---
 
@@ -714,7 +732,7 @@ Mức mục tiêu: **người chơi tò mò hoặc nghịch** (mở DevTools, th
 | ⭐ theo độ khó | scoring | `question.points` | Đúng → cộng | `stars`, `correctCount` |
 | +0/+1/+2 ô theo độ khó | movement | `turn.difficulty` | Ghi ở REVEAL, cộng khi MOVE | `difficultyBonus` |
 | Catch-up ≥ 6 ô → +1 | movement | vị trí các đội | Tính ở REVEAL | `catchUpBonus` |
-| Cổng đích | movement, turn | `board.length` | Xúc xắc tới/vượt `N-2` → chung kết ngay | `position`, `isFinal` |
+| Cổng đích | movement, turn | `board.length` | Dẫn lối tới/vượt `N-2` → chung kết ngay | `position`, `isFinal` |
 | Câu chung kết | questions, scoring | `usedFinalIds` | Đúng thắng; sai thi lại lượt sau | `winnerTeamId` |
 | Ô điểm / nghỉ chân | tiles | `tile.value` | Cộng ⭐ | `stars` |
 | Cơ hội: move/moveTo | effects | — | Giới hạn ±6, chặn `[0, N-2]`, không resolve | `position` |
@@ -746,27 +764,27 @@ Mức mục tiêu: **người chơi tò mò hoặc nghịch** (mở DevTools, th
 
 | ID | Mức | Vấn đề | Hướng sửa | Ràng buộc |
 |---|---|---|---|---|
-| G1 | P0 | R1: phone/display có thể không nhận state ở chế độ Supabase | Broadcast private từ RPC (11.3) | OC-1, SC-5 |
+| G1 | P0 | R1: phone/display không nhận state ở chế độ Supabase | Broadcast private từ RPC (11.3). **DB xong**, còn client | OC-1, SC-5 |
 | G2 | P0 | R2: dispatch song song | Hàng đợi tuần tự | AC-8 |
-| G3 | P0 | Liệt kê dữ liệu (view không RLS, select `true`) | Bỏ view, RLS theo thành viên, `host_auth_uid` | SC-4 |
+| G3 | P0 | Liệt kê dữ liệu (view không RLS, select `true`) | Bỏ view, RLS theo thành viên, `host_auth_uid`. **Xong** (Phase 0) | SC-4 |
 | G4 | P1 | Luật GDD 1.1 chưa có trong type/engine/pack | 7.3, 8.4 | — |
-| G5 | P1 | `commands.kind` thiếu `choose_difficulty` | Migration | — |
+| G5 | P1 | `commands.kind` thiếu `choose_difficulty` | Migration. **Xong** | — |
 | G6 | P1 | Component lớn, effect rải trong component | Cấu trúc 5.2, quy ước 5.3 | AC-5 |
 | G7 | P1 | `api.ts` rẽ nhánh trong mọi hàm | `RoomTransport` + 2 adapter | — |
 | G8 | P1 | Lệch đồng hồ, lệnh sát giờ, Controller bị ngủ | 14.2 | AC-7 |
 | G9 | P2 | Mọi phone query `players` | Players lấy từ GameState | OC-2 |
 | G10 | P2 | `stateVersion` có hai bộ đếm | Chỉ server tăng | AC-2 |
 | G11 | P2 | Pack dựng bằng code | Pack dạng dữ liệu (8.4) | — |
-| G12 | P2 | Display chưa có xác thực riêng | `display_key` (13.3) | SC-5 |
+| G12 | P2 | Display chưa có xác thực riêng | `display_key` (13.3). **DB xong**, còn client | SC-5 |
 
 ### 19.3 Lộ trình
 
 | Phase | Việc | Phụ thuộc | Ước tính |
 |---|---|---|---|
-| **0. Kiểm chứng** | Chạy Supabase thật: xác nhận R1, phép thử E | — | 0.5 ngày |
-| **1. Nền móng** (không đổi hành vi) | Tách `engine/*` + `rules.ts`; `transport/` + 2 adapter; `apps/{host,player,display}` + Context + hook; hàng đợi dispatch (G2, G6, G7, G10) | 0 | 1–1.5 ngày |
-| **2. Đồng bộ & bảo mật** | Broadcast private, RLS `realtime.messages`, siết RLS bảng, bỏ view, `host_auth_uid`, `display_key`, `server_now`, ân hạn 500ms, Wake Lock Controller, players từ GameState (G1, G3, G8, G9, G12) | 1 | 1 ngày |
-| **3. Luật 1.1** | Type + engine + test từng luật; pack dạng dữ liệu (ô gate, 14 thẻ, thử thách ≤ +2 ô, board 36/48/60); validator; migration `choose_difficulty` (G4, G5, G11) | 1 (song song với 2 được) | 1.5 ngày |
+| **0. Kiểm chứng** ✅ | Chạy Supabase thật: xác nhận R1, phép thử E. Đã làm luôn phần DB của Phase 2 và kiểm B, D, E (12.4) | — | Xong 2026-12-04 |
+| **1. Nền móng** (không đổi hành vi) | Thứ tự: `transport/` + 2 adapter; `stateVersion` chỉ server tăng; hàng đợi dispatch; `apps/{host,player,display}` + Context + hook; `rules.ts` (chỉ hằng số, giữ `engine.ts`) (G2, G6, G7, G10). Mỗi bước một commit, chạy test + chơi thử Local | 0 | 1 ngày |
+| **2. Đồng bộ & bảo mật** | ~~Phần DB: Broadcast private, RLS `realtime.messages`, siết RLS bảng, bỏ view, `host_auth_uid`, `display_key`, `server_now`~~ (xong ở Phase 0). Còn phía client: adapter `supabase` nghe kênh private + subscribe lại, `join_as_display` + link Display, `claim_host`, `useServerClock`, ân hạn 500ms, Wake Lock Controller, players từ GameState (G1, G8, G9, G12) | 1 | 0.5–1 ngày |
+| **3. Luật 1.1** | Tách `engine.ts` thành `engine/*` (7.3) cùng lúc viết luật mới (dời từ Phase 1 để không sửa luật 1.0 hai lần); type + engine + test từng luật; pack dạng dữ liệu (ô gate, 14 thẻ, thử thách ≤ +2 ô, board 36/48/60); validator; migration `choose_difficulty` (G4, G5, G11) | 1 (song song với 2 được) | 1.5 ngày |
 | **4. UI** | Section CHOOSE (host/phone/display), hiển thị thưởng và catch-up, vòng cuối, gợi ý board theo số đội | 3 | 1 ngày |
 | **5. Kiểm thử & deploy** | Phép thử A–E, checklist thiết bị, playtest; deploy Vercel production | 2, 4 | 0.5 ngày + buổi chơi |
 
@@ -810,3 +828,7 @@ Nếu cần chơi thật trên Supabase sớm: làm Phase 2 trước Phase 3.
 | 8 | Realtime publication chỉ còn `commands`, `players` (cho host) | Bỏ `postgres_changes` trên `rooms` |
 | 9 | `pg_cron` dọn phòng 24 giờ | OC-3 |
 | 10 | Kiểm quota (Free: 200 connections, 2M messages/tháng) | ~32 connections/phòng |
+| 11 | Migration chạy lại được (`drop policy if exists`, kiểm publication) | Sửa schema nhiều lần không lỗi |
+| 12 | Client subscribe lại khi `CHANNEL_ERROR` | Lỗi tạm thời như `MissingPartition` |
+
+Trạng thái 2026-12-04: mục 1–8 và 11 đã làm; 9 (pg_cron) chưa bật; 12 thuộc Phase 2.

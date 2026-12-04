@@ -4,7 +4,9 @@
 > Game được thiết kế **tổng quát**: luật chơi cố định, nội dung (câu hỏi, thẻ, thử thách, theme) thay được theo từng dịp.
 > Phần 8 là ví dụ cụ thể: **pack Giáng Sinh "Đường Đến Bết-lê-hem"** với bộ câu hỏi Kinh Thánh.
 >
-> **Phiên bản:** 1.1 | **Tài liệu liên quan:** `02-system-design.md`
+> **Phiên bản:** 1.2 | **Tài liệu liên quan:** `02-system-design.md`
+>
+> **Thay đổi 1.2:** thay **xúc xắc** bằng **Ngôi sao dẫn lối** (hàng sao sáng dần rồi dừng ở một sao) để hợp không khí thánh thiện, tránh cảm giác cờ bạc. Role `Roller` hiển thị là **Người dẫn lối**. Xác suất giữ nguyên (đều 1–6 hoặc 1–4), không đổi cân bằng.
 >
 > **Thay đổi 1.1:** thêm bước chọn độ khó (CHOOSE), thưởng ô theo độ khó, catch-up theo khoảng cách, "Cổng đích" ở ô N−1, giới hạn đổi chỗ, chơi nốt vòng khi hết giờ, chỉnh thời gian theo độ khó (30s / 60s / 120s), bỏ `extraRoll`.
 
@@ -28,9 +30,9 @@
 ## 1. Tổng quan
 
 ### 1.1 Mô tả
-Nhiều đội (tối thiểu 2) cùng đua đến đích trên một bàn đua. Mỗi đội lần lượt trả lời **một câu hỏi**. Trả lời đúng thì được **tung xúc xắc** để tiến lên. Mỗi ô trên board có điểm hoặc event (Cơ hội, Thử thách, sự kiện cả phòng).
+Nhiều đội (tối thiểu 2) cùng đua đến đích trên một bàn đua. Mỗi đội lần lượt trả lời **một câu hỏi**. Trả lời đúng thì **Ngôi sao dẫn lối** cho biết đội được tiến bao nhiêu ô. Mỗi ô trên board có điểm hoặc event (Cơ hội, Thử thách, sự kiện cả phòng).
 
-Giống Monopoly ở chỗ có board, xúc xắc, thẻ cơ hội. Khác ở chỗ **không mua bán, không xây nhà**: tiến độ phụ thuộc vào kiến thức và sự phối hợp của đội.
+Giống Monopoly ở chỗ có board, bước đi ngẫu nhiên, thẻ cơ hội. Khác ở chỗ **không mua bán, không xây nhà**: tiến độ phụ thuộc vào kiến thức và sự phối hợp của đội.
 
 ### 1.2 Thông số
 
@@ -87,10 +89,10 @@ Vào phòng bằng QR hoặc mã phòng, nhập tên, chọn đội. Ở mỗi t
 | Role | Việc | Dùng phone? |
 |---|---|---|
 | **Captain** | Chọn độ khó, chọn đáp án cuối cùng (và chọn mục tiêu khi thẻ yêu cầu) | Có (Dễ/Vừa/Khó, A/B/C/D) |
-| **Roller** | Tung xúc xắc | Có (1 nút) |
+| **Người dẫn lối** (`roller`) | Bấm "Dẫn lối" để Ngôi sao dẫn lối chọn số bước | Có (1 nút) |
 | **Advisor** | Bàn bạc, thuyết phục captain | Không cần |
 
-Role xoay tự động sang người kế tiếp đang online trong đội mỗi lượt, bỏ qua người offline. Nếu đội chỉ có 1 người online, người đó kiêm cả Captain và Roller. Nếu cả đội offline, host có thể chuyển lượt hoặc nhập thay. Host có thể đổi captain thủ công bất kỳ lúc nào.
+Role xoay tự động sang người kế tiếp đang online trong đội mỗi lượt, bỏ qua người offline. Nếu đội chỉ có 1 người online, người đó kiêm cả Captain và Người dẫn lối. Nếu cả đội offline, host có thể chuyển lượt hoặc nhập thay. Host có thể đổi captain thủ công bất kỳ lúc nào.
 
 ---
 
@@ -98,7 +100,7 @@ Role xoay tự động sang người kế tiếp đang online trong đội mỗi
 
 ### 4.1 Chuẩn bị
 1. Host tạo phòng, chọn bộ câu hỏi (dùng bộ mặc định hoặc upload file JSON/CSV theo mẫu tải sẵn) và pack (mặc định hoặc pack khác).
-2. Host chọn cài đặt: độ dài board (**36 / 48 / 60 ô**; mặc định gợi ý theo số đội, xem 4.8), loại xúc xắc (**d6** mặc định hoặc **d4** để giảm may rủi, ván sẽ dài hơn), thời gian mặc định theo độ khó (có sẵn mặc định của hệ thống, host có thể chỉnh lại), giới hạn thời gian cả trận (tùy chọn), cách chia đội (tự chọn hoặc ngẫu nhiên).
+2. Host chọn cài đặt: độ dài board (**36 / 48 / 60 ô**; mặc định gợi ý theo số đội, xem 4.8), số sao dẫn lối (**6 sao** mặc định hoặc **4 sao** để giảm may rủi, ván sẽ dài hơn), thời gian mặc định theo độ khó (có sẵn mặc định của hệ thống, host có thể chỉnh lại), giới hạn thời gian cả trận (tùy chọn), cách chia đội (tự chọn hoặc ngẫu nhiên).
 3. Người chơi vào phòng, chọn đội. Mỗi đội có tên, màu, token, khẩu hiệu.
 4. Host bấm **Bắt đầu**. Thứ tự đội bốc ngẫu nhiên. Host có thể bật **Khóa phòng** nếu không muốn người ngoài vào thêm.
 
@@ -110,12 +112,12 @@ Role xoay tự động sang người kế tiếp đang online trong đội mỗi
 | 2 | **READ** | Host/MC đọc câu hỏi trên màn hình lớn. Phone khóa nút và hiện "Nhìn lên màn hình" để cả đội cùng nghe hết câu | ~8–10s (hoặc host mở ngay) |
 | 3 | **ANSWER** *(Thảo luận & Trả lời)* | Đội bàn bạc và Captain bấm A/B/C/D trên phone; chọn xong là khóa ngay | Theo độ khó (`easy`: 30s, `medium`: 60s, `hard`: 120s, `final`: 120s), hoặc theo event phạt/thưởng |
 | 4 | **REVEAL** | Công bố đáp án đúng, nguồn tham chiếu, giải thích ngắn | ~6s |
-| 5 | **ROLL** | Nếu đúng: Roller tung xúc xắc (d6 hoặc d4 theo cài đặt). Cả đội đếm to | ~5s |
-| 6 | **MOVE** | Token di chuyển: xúc xắc + thưởng độ khó + catch-up (nếu có) | ~3s |
+| 5 | **ROLL** *(Dẫn lối)* | Nếu đúng: Người dẫn lối bấm "Dẫn lối", Ngôi sao dẫn lối chọn số bước (xem 4.3). Cả đội đếm to | ~5s |
+| 6 | **MOVE** | Token di chuyển: số bước dẫn lối + thưởng độ khó + catch-up (nếu có) | ~3s |
 | 7 | **RESOLVE** | Xử lý ô đáp xuống (điểm / Cơ hội / Thử thách / sự kiện cả phòng) | 10–60s |
 | 8 | **END TURN** | Chuyển lượt, role xoay | tức thì |
 
-**Trả lời sai hoặc hết giờ:** không tung xúc xắc, kết thúc lượt.
+**Trả lời sai hoặc hết giờ:** không dẫn lối, kết thúc lượt.
 
 **Đội đang đứng ở Cổng đích (ô N−1):** bỏ qua CHOOSE, vào thẳng READ → ANSWER → REVEAL với **Câu chung kết** (xem 4.4).
 
@@ -126,28 +128,32 @@ Role xoay tự động sang người kế tiếp đang online trong đội mỗi
 
   | Mức | Thời gian trả lời | Đúng thì |
   |---|---|---|
-  | **Dễ** (`easy`) | 30s | Tung xúc xắc, **+1 ⭐** |
-  | **Vừa** (`medium`) | 60s | Tung xúc xắc **+1 ô**, **+2 ⭐** |
-  | **Khó** (`hard`) | 120s | Tung xúc xắc **+2 ô**, **+3 ⭐** |
+  | **Dễ** (`easy`) | 30s | Dẫn lối, **+1 ⭐** |
+  | **Vừa** (`medium`) | 60s | Dẫn lối **+1 ô**, **+2 ⭐** |
+  | **Khó** (`hard`) | 120s | Dẫn lối **+2 ô**, **+3 ⭐** |
 
   - Câu hỏi có thể khai báo riêng `points` và `timeLimitSec` trong Question Bank; nếu đang dính **event phạt/thưởng** hoặc được **host chỉnh tay**, thời gian lượt đó sẽ áp dụng theo mức phạt/chỉnh. Thưởng ô theo độ khó **không** override được theo từng câu.
   - Thời gian là **tối đa**: Captain khóa đáp án sớm thì lượt đi tiếp ngay.
-- **Catch-up:** đội trả lời đúng mà đang **kém đội dẫn đầu từ 6 ô trở lên** (tính lúc vừa trả lời xong, trước khi tung) được **+1 ô**. Đội đứng ở Cổng đích vẫn được tính là đội dẫn đầu. Áp dụng với mọi số đội; nhiều đội có thể cùng được hưởng.
-- **Số ô tiến khi đúng** = xúc xắc + thưởng độ khó (0 / 1 / 2) + catch-up (0 / 1).
-- Xúc xắc mặc định là **d6** (có tùy chọn **d4**).
+- **Catch-up:** đội trả lời đúng mà đang **kém đội dẫn đầu từ 6 ô trở lên** (tính lúc vừa trả lời xong, trước khi dẫn lối) được **+1 ô**. Đội đứng ở Cổng đích vẫn được tính là đội dẫn đầu. Áp dụng với mọi số đội; nhiều đội có thể cùng được hưởng.
+- **Số ô tiến khi đúng** = số bước dẫn lối + thưởng độ khó (0 / 1 / 2) + catch-up (0 / 1).
+- **Ngôi sao dẫn lối** (thay cho xúc xắc, giữ không khí thánh thiện, không gợi cờ bạc):
+  - Màn hình lớn hiện một hàng **6 ngôi sao** đánh số 1–6 (hoặc **4 sao** nếu host chọn), gợi hình ngôi sao dẫn đường các nhà thông thái đến Bết-lê-hem.
+  - Một vệt sáng chạy qua các sao, chậm dần rồi dừng ở một sao (~2.5s). Sao đó bừng sáng; con số trên sao là **số bước dẫn lối**.
+  - Xác suất **đều** như xúc xắc (mặc định 6 sao: 1–6, trung bình 3.5), nên cân bằng và nhịp độ không đổi.
+  - Không dùng vòng quay, cuộn kiểu máy đánh bạc, hay lời dẫn kiểu "Chúa chọn / bốc thăm" để tránh liên tưởng cờ bạc hoặc bói toán.
 - **Quy tắc di chuyển phụ (event):** mọi dịch chuyển tiến/lùi do **thẻ Cơ hội**, **event phạt/thưởng** (lùi tối đa 6 ô, không thấp hơn ô xuất phát), **hoán đổi vị trí**, hoặc **thưởng Thử thách** chỉ di chuyển token đến ô mới và **không kích hoạt lại** hiệu ứng của ô đáp xuống (tránh vòng lặp hoặc kéo dài lượt).
 
 ### 4.4 Điều kiện thắng
 Ô liền trước đích (ô N−1) là **Cổng đích**: không có hiệu ứng riêng, token không bao giờ vượt qua ô này trừ khi thắng.
 
-1. Khi lượt di chuyển bằng **xúc xắc** đưa token **đến hoặc vượt** Cổng đích (trúng chính xác hay vượt đều như nhau), token dừng ở Cổng đích và đội bước ngay vào **Câu chung kết** (bộ câu khó riêng, 120s) trong cùng lượt.
+1. Khi lượt di chuyển bằng **dẫn lối** đưa token **đến hoặc vượt** Cổng đích (trúng chính xác hay vượt đều như nhau), token dừng ở Cổng đích và đội bước ngay vào **Câu chung kết** (bộ câu khó riêng, 120s) trong cùng lượt.
 2. Đúng: **thắng ngay**.
-3. Sai: ở lại Cổng đích, kết thúc lượt. Ở các lượt kế tiếp khi đang đứng sẵn tại Cổng đích, đội **bỏ qua CHOOSE, câu thường và không tung xúc xắc**, vào thẳng một **Câu chung kết** mới.
-4. Nếu đến Cổng đích nhờ **thẻ Cơ hội / Thử thách / câu thưởng** (không phải tung xúc xắc), token dừng ở Cổng đích và chờ **lượt kế tiếp** để thi Câu chung kết.
+3. Sai: ở lại Cổng đích, kết thúc lượt. Ở các lượt kế tiếp khi đang đứng sẵn tại Cổng đích, đội **bỏ qua CHOOSE, câu thường và không dẫn lối**, vào thẳng một **Câu chung kết** mới.
+4. Nếu đến Cổng đích nhờ **thẻ Cơ hội / Thử thách / câu thưởng** (không phải dẫn lối), token dừng ở Cổng đích và chờ **lượt kế tiếp** để thi Câu chung kết.
 5. Nếu host đặt **giới hạn thời gian** và hết giờ chưa ai thắng: màn hình báo **"Vòng cuối!"**, chơi nốt đến hết lượt của đội cuối cùng trong thứ tự lượt (để mọi đội có số lượt bằng nhau; ai trả lời đúng chung kết trong vòng này vẫn thắng). Sau đó xếp hạng theo **vị trí**, rồi **số ⭐**, rồi **số câu trả lời đúng**; vẫn hòa thì đồng hạng.
 
 ### 4.5 Steal (cơ chế giữ cả phòng chú ý, bản mở rộng)
-Khi đội đang chơi trả lời sai, đội kế tiếp có **10 giây** để cướp câu (captain bấm đáp án). Đúng thì được tung xúc xắc nhưng chỉ tiến **một nửa số ô** (làm tròn xuống, tối thiểu 1), **không** kích hoạt ô đáp xuống. Sai thì không mất gì.
+Khi đội đang chơi trả lời sai, đội kế tiếp có **10 giây** để cướp câu (captain bấm đáp án). Đúng thì được dẫn lối nhưng chỉ tiến **một nửa số ô** (làm tròn xuống, tối thiểu 1), **không** kích hoạt ô đáp xuống. Sai thì không mất gì.
 
 ### 4.6 Catch-up (bản đầu)
 Luật catch-up nằm ở 4.3: đội kém đội dẫn đầu **≥ 6 ô** trả lời đúng được **+1 ô**. Không cần token hay nút bấm thêm. Không có loại đội, ai cũng chơi đến hết.
@@ -160,9 +166,9 @@ Luật catch-up nằm ở 4.3: đội kém đội dẫn đầu **≥ 6 ô** tr�
 - **Kick người chơi:** host có thể xóa người chơi quấy rối khỏi phòng; thiết bị bị kick quay về màn hình tham gia và không tự rejoin lại đội cũ.
 
 ### 4.8 Nhịp độ (ước lượng)
-Giả định xúc xắc d6 (trung bình 3.5), thưởng độ khó trung bình ≈ +1 ô, tỉ lệ đúng khoảng 70%, có xen kẽ thẻ lùi/mất lượt: trung bình tiến ≈ **3 ô/lượt**. Thời gian trả lời là tối đa, đội thường khóa sớm hơn: mỗi lượt ≈ **1.5–1.7 phút**. Mỗi đội cần thêm ~1–2 lượt ở Cổng đích để trả lời đúng Câu chung kết.
+Giả định dẫn lối 6 sao (trung bình 3.5), thưởng độ khó trung bình ≈ +1 ô, tỉ lệ đúng khoảng 70%, có xen kẽ thẻ lùi/mất lượt: trung bình tiến ≈ **3 ô/lượt**. Thời gian trả lời là tối đa, đội thường khóa sớm hơn: mỗi lượt ≈ **1.5–1.7 phút**. Mỗi đội cần thêm ~1–2 lượt ở Cổng đích để trả lời đúng Câu chung kết.
 
-| Độ dài board | Số vòng (d6) | 2 đội | 3 đội | 4 đội | 5–6 đội |
+| Độ dài board | Số vòng (6 sao) | 2 đội | 3 đội | 4 đội | 5–6 đội |
 |---|---|---|---|---|---|
 | 36 ô *(ngắn)* | ≈ 12–14 | ≈ 40p | ≈ 60p | ≈ 80p | ≈ 100–130p |
 | 48 ô *(chuẩn)* | ≈ 16–18 | ≈ 55p | ≈ 80p | ≈ 105p | — |
@@ -177,7 +183,7 @@ Giả định xúc xắc d6 (trung bình 3.5), thưởng độ khó trung bình 
 | 4 | 36 ô |
 | 5–6 | 36 ô **và** bật giới hạn thời gian 90 phút (kết thúc bằng xếp hạng nếu chưa ai thắng) |
 
-*(Lưu ý cân bằng: với d6 + thưởng Khó + catch-up, một lượt tiến tối đa 9 ô, tức ~25% board 36 ô; chấp nhận được vì chỉ đạt được khi chọn Khó và trả lời đúng. d4 làm ván **dài hơn**, chỉ dùng khi muốn giảm độ may rủi, không dùng để rút ngắn thời gian.)*
+*(Lưu ý cân bằng: với 6 sao + thưởng Khó + catch-up, một lượt tiến tối đa 9 ô, tức ~25% board 36 ô; chấp nhận được vì chỉ đạt được khi chọn Khó và trả lời đúng. 4 sao làm ván **dài hơn**, chỉ dùng khi muốn giảm độ may rủi, không dùng để rút ngắn thời gian.)*
 
 ---
 
@@ -311,7 +317,7 @@ Mọi đội cùng tham gia một hoạt động chung (đồng thanh đếm ng�
 | Chọn độ khó | 3 thẻ lớn Dễ / Vừa / Khó kèm thời gian và phần thưởng, đánh dấu nếu đội được catch-up; timer ~8s |
 | Câu hỏi | Chữ lớn, 4 đáp án A/B/C/D, timer |
 | Reveal | Đáp án đúng, nguồn, giải thích |
-| Xúc xắc & di chuyển | Xúc xắc lớn, token nhảy từng ô |
+| Dẫn lối & di chuyển | Hàng 6 (hoặc 4) ngôi sao lớn, vệt sáng chạy chậm dần rồi dừng, sao trúng bừng sáng hiện số bước; token nhảy từng ô |
 | Thẻ Cơ hội / Thử thách | Thẻ lật, nội dung lớn, timer nếu có; ô chọn đội mục tiêu nếu `swapPosition` |
 | Control panel | Điều khiển và override (ẩn đáp án nếu bật chế độ 1 màn hình) |
 | Kết quả | Bảng xếp hạng, danh hiệu phụ, nút Chơi lại |
@@ -327,7 +333,7 @@ Mọi đội cùng tham gia một hoạt động chung (đồng thanh đếm ng�
 | ANSWER | 4 nút lớn A/B/C/D + timer + nhắc bàn bạc cùng đội | **Chỉ captain** đội đang chơi (hoặc **mọi captain** ở sự kiện cả phòng); người khác thấy "Đội X đang suy nghĩ" |
 | Đã khóa | "Đã gửi đáp án, chờ kết quả" | Captain đã bấm |
 | REVEAL | Đúng/sai ngắn gọn | Mọi người |
-| ROLL | Nút "Tung xúc xắc" | **Chỉ roller** của đội đang chơi |
+| ROLL | Nút "Dẫn lối" ⭐ | **Chỉ Người dẫn lối** của đội đang chơi |
 | RESOLVE | Thông báo ngắn, nhìn lên màn hình (hoặc chọn đội nếu `swapPosition`) | Mọi người (Captain nếu cần chọn mục tiêu) |
 | Kết quả | Thứ hạng của đội | Mọi người |
 

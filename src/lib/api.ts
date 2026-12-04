@@ -135,6 +135,7 @@ export async function createRoom(params: {
     };
   }
 
+  await ensurePlayerAuthUid(); // create_game_room stores auth.uid() as host_auth_uid
   const { data, error } = await sb.rpc('create_game_room', {
     p_code: params.code.toUpperCase(),
     p_host_token: params.hostToken,
