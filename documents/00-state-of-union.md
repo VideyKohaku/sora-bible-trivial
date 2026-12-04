@@ -1,6 +1,6 @@
 # State of the Union: handoff cho session mới
 
-> Cập nhật: 2026-12-04. Đọc file này trước, rồi `01-game-design.md` (GDD 1.1) và `02-system-design.md` (1.1).
+> Cập nhật: 2026-12-05. Đọc file này trước, rồi `01-game-design.md` (GDD 1.1) và `02-system-design.md` (1.1).
 > Trả lời người dùng bằng **tiếng Việt**. Tuân thủ `AGENTS.md`: thay đổi thiết kế sản phẩm/kỹ thuật phải **review và chờ xác nhận** trước khi sửa tài liệu hay code.
 
 ## 1. Dự án
@@ -48,14 +48,19 @@ Kế hoạch:
 Lỗi đã thấy trước khi chạy: `hash_host_token` gọi `digest()` không có schema; trên Supabase pgcrypto nằm ở schema `extensions`, còn RPC đặt `search_path = public` → nhiều khả năng `create_game_room` lỗi "function digest does not exist".
 
 ## 4. Việc còn treo / cần người dùng quyết
+- **Session tiếp theo bắt đầu bằng UI design** (người dùng chốt 2026-12-05): chơi thử Local sau bước 1 của Phase 1, người dùng thấy UI **khó nhìn, khó thao tác**. Phase 1 tạm dừng. Việc đầu tiên: hỏi người dùng cụ thể màn nào/thao tác nào khó (Host Controller, phone, Display), rồi review theo `AGENTS.md` và đề xuất thiết kế UI trước khi sửa code. Lưu ý: tách `apps/{host,player,display}` (bước 4 Phase 1) nên làm theo thiết kế UI mới để khỏi tách hai lần.
+- `tsconfig.tsbuildinfo` đang bị git theo dõi (artifact build): đề xuất thêm vào `.gitignore`, chờ người dùng đồng ý.
 - Có chép quy ước code (system design 5.3) sang `AGENTS.md` không.
 - Xác nhận các điểm session trước tự quyết: link Display dạng `#display=CODE&k=KEY` (display key); board 24 ô bỏ khỏi settings; deadline cố định CHOOSE 8s / READ 10s / SELECT_TARGET 15s (hết giờ swap → chọn ứng viên đầu theo `turnOrder`).
 
 ## 5. Trạng thái repo
-- Git đã init, 1 commit `feat: Init project`. Chưa commit: `documents/01-game-design.md`, `documents/02-system-design.md`, `.mcp.json`, file này.
+- Nhánh `feature/double-check-supabase-schema`. Commit: `21b0d98` (Phase 0: schema + docs), `caf6f87` (bỏ theo dõi `dist/`), `587934c` (Phase 1 bước 1: `src/transport/` thay `lib/api.ts`).
 - `.gitignore`: `node_modules/`, `dist/`, `.env`, `.env.*`.
+- `.env` có thể đang được đổi tên thành `.env.off` (người dùng chơi thử Local). Có `.env` thì app chạy Supabase, mà chế độ này phone/Display chưa nhận state tới Phase 2; muốn chơi thử thì dùng Local.
 - Máy: Windows, PowerShell 5.1, Node 22; **không có** Docker, Supabase CLI, Vercel CLI.
 - Code vẫn là luật 1.0 (chưa có CHOOSE, gate, catch-up...); engine ~950 dòng trong `src/game/engine.ts`; `HostApp.tsx` ~970 dòng.
 
-## 6. Bước tiếp theo sau Phase 0
-Phase 1 (refactor không đổi hành vi) → Phase 3 (luật 1.1) → Phase 2 (đồng bộ & bảo mật) → Phase 4 (UI) → Phase 5 (kiểm thử, deploy Vercel). Nếu Phase 0 xác nhận R1 hoặc sắp chơi thật trên Supabase: làm Phase 2 trước Phase 3.
+## 6. Bước tiếp theo
+1. **UI design** (session tới, xem mục 4).
+2. Phase 1 còn lại (system design 19.3): bước 2 `stateVersion` chỉ server tăng → bước 3 hàng đợi dispatch → bước 4 tách `apps/*` theo UI mới → bước 5 `rules.ts`. Mỗi bước một commit, chạy test + chơi thử Local.
+3. Phase 2 (phía client, DB đã xong) → Phase 3 (luật 1.1 + tách `engine/*`) → Phase 4 (UI, có thể gộp vào thiết kế ở bước 1) → Phase 5.
