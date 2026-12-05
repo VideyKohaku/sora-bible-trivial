@@ -295,7 +295,7 @@ Một SPA, định tuyến bằng **hash** (không cần rewrite trên Vercel).
 
 | File | Trách nhiệm |
 |---|---|
-| `rules.ts` | `DIFFICULTY = { easy: {sec:30, stars:1, bonusSteps:0}, medium: {60,2,1}, hard: {120,3,2} }`, `FINAL_SEC=120`, `CHOOSE_SEC=8`, `READ_SEC=10`, `SELECT_TARGET_SEC=15`, `MIN_ANSWER_SEC=15`, `CATCH_UP_GAP=6`, `EVENT_MOVE_CAP=6`, `CHALLENGE_MAX_STEPS=2`, `SUBMIT_GRACE_MS=500` |
+| `rules.ts` | `DIFFICULTY = { easy: {sec:30, stars:1, bonusSteps:0}, medium: {60,2,1}, hard: {120,3,2} }`, `FINAL_SEC=120`, `CHOOSE_SEC=20`, `READ_SEC=20`, `SELECT_TARGET_SEC=15`, `MIN_ANSWER_SEC=15`, `CATCH_UP_GAP=6`, `EVENT_MOVE_CAP=6`, `CHALLENGE_MAX_STEPS=2`, `SUBMIT_GRACE_MS=500` |
 | `engine/reduce.ts` | Router theo `action.type` + guard phase; gọi các module bên dưới |
 | `engine/turn.ts` | `beginTurn`, `nextTurn` (skip, lượt thêm), `roundNumber`, vòng cuối |
 | `engine/timing.ts` | Tính `answerDurationSec` và `phaseDeadline` |
@@ -311,7 +311,7 @@ Một SPA, định tuyến bằng **hash** (không cần rewrite trên Vercel).
 **Action:**
 - Luồng lượt: `START_GAME`, `BEGIN_TURN`, `CHOOSE_DIFFICULTY`, `BEGIN_ANSWER`, `SUBMIT_ANSWER`, `TIME_EXPIRED`, `REVEAL`, `ROLL`, `FINISH_MOVE`, `RESOLVE_TILE`.
 - Ô đặc biệt: `APPLY_CHANCE`, `SELECT_TARGET`, `JUDGE_CHALLENGE`, `RESOLVE_ROOM_EVENT`, `NEXT_TURN`.
-- Host: `TOGGLE_PAUSE`, `ADJUST_POINTS`, `MOVE_TEAM`, `SET_TURN_MODIFIER`, `ADJUST_TIMER`, `SKIP_QUESTION`, `SET_CAPTAIN`, `TOGGLE_LOCK`, `SYNC_PLAYERS`, `END_BY_TIME_LIMIT`, `RESTORE_SNAPSHOT` (undo).
+- Host: `TOGGLE_PAUSE`, `ADJUST_POINTS`, `MOVE_TEAM`, `SET_TURN_MODIFIER`, `ADJUST_TIMER`, `SKIP_QUESTION`, `SET_CAPTAIN`, `TOGGLE_LOCK`, `SET_TEAM_PROFILE` (chỉ ở `LOBBY`: tên 1–24 ký tự, avatar thuộc `pack.avatarLibrary`, không trùng đoàn khác), `SYNC_PLAYERS`, `END_BY_TIME_LIMIT`, `RESTORE_SNAPSHOT` (undo).
 
 **Quy tắc luật (GDD 1.1):**
 - **Chọn độ khó:** `BEGIN_TURN` → nếu `position === N-2` thì `READ` với `isFinal`; nếu có `forcedDifficulty` thì `READ` với độ khó đó; còn lại `CHOOSE_DIFFICULTY` (deadline `CHOOSE_SEC`). `TIME_EXPIRED` ở phase này → `medium`.
@@ -361,6 +361,8 @@ Một SPA, định tuyến bằng **hash** (không cần rewrite trên Vercel).
   ```ts
   boards: Partial<Record<36 | 48 | 60, TileDef[]>>   // TileDef = { type, name, value?, zone }
   zones: { id, name, color }[]
+  teamPresets: { name, tokenKey, slogan? }[]          // tokenKey là key trong avatarLibrary
+  avatarLibrary: { key, name, src }[]                  // kho nhân vật để host chọn (GDD 8.3)
   ```
   `buildBoard(pack, length)` chỉ đọc dữ liệu và gắn `index`, không sinh ô bằng thuật toán. Lý do: dễ kiểm tra bằng mắt, dễ validate, và một file JSON upload sau này đi qua đúng đường nạp/validate giống pack mặc định.
 - **Bản đầu:** chỉ dùng pack Giáng Sinh mặc định. Thêm upload pack = thêm 1 input file + gọi validator, không sửa engine.
@@ -632,7 +634,7 @@ Mức mục tiêu: **người chơi tò mò hoặc nghịch** (mở DevTools, th
 `phaseDeadline` trong state; `useCountdown` tính từ `Date.now()` của từng máy (tick 250ms); Host Controller dispatch `TIME_EXPIRED` khi về 0.
 
 ### 14.2 Mục tiêu
-- **Thời lượng `ANSWER`:** theo 7.3 (gốc 30/60/120s, chung kết 120s, giảm nửa tối thiểu 15s, host chỉnh tay đè lên). `CHOOSE_DIFFICULTY` 8s, `READ` 10s, `SELECT_TARGET` 15s.
+- **Thời lượng `ANSWER`:** theo 7.3 (gốc 30/60/120s, chung kết 120s, giảm nửa tối thiểu 15s, host chỉnh tay đè lên). `CHOOSE_DIFFICULTY` 20s, `READ` 20s, `SELECT_TARGET` 15s (người dùng chốt 2026-12-06).
 - **Bù lệch đồng hồ:** khi vào phòng, client gọi `server_now()` (đo round-trip, lấy giữa) → `serverOffset`. `useServerClock` cung cấp `now() = Date.now() + serverOffset`; host dùng cùng nguồn khi đặt `phaseDeadline`.
 - **Ân hạn lệnh sát giờ:** lệnh có `commands.created_at ≤ phaseDeadline + 500ms` vẫn hợp lệ. Host chờ thêm 500ms sau deadline rồi mới dispatch `TIME_EXPIRED`.
 - **Pause/resume:** lưu `pausedRemainingMs`, resume đặt lại `phaseDeadline`.
@@ -646,7 +648,7 @@ Mức mục tiêu: **người chơi tò mò hoặc nghịch** (mở DevTools, th
 
 | Tình huống | Xử lý mục tiêu |
 |---|---|
-| Captain không chọn độ khó kịp | Hết 8s tự chọn Vừa |
+| Captain không chọn độ khó kịp | Hết 20s tự chọn Vừa |
 | Captain không trả lời kịp | Hết giờ (+500ms) tính là sai |
 | Lệnh tới sát giờ | Hợp lệ nếu `created_at ≤ deadline + 500ms` |
 | Swap có nhiều ứng viên, captain không chọn | Hết 15s chọn ứng viên đầu theo `turnOrder` |

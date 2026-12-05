@@ -108,8 +108,8 @@ Role xoay tự động sang người kế tiếp đang online trong đội mỗi
 
 | Bước | Phase | Mô tả | Thời gian mặc định |
 |---|---|---|---|
-| 1 | **CHOOSE** | Captain chọn độ khó **Dễ / Vừa / Khó** (xem 4.3). Màn hình lớn hiện 3 lựa chọn kèm phần thưởng. Hết giờ thì tự chọn **Vừa**; nếu đội dính `forceDifficulty` thì bỏ qua bước này | ~8s |
-| 2 | **READ** | Host/MC đọc câu hỏi trên màn hình lớn. Phone khóa nút và hiện "Nhìn lên màn hình" để cả đội cùng nghe hết câu | ~8–10s (hoặc host mở ngay) |
+| 1 | **CHOOSE** | Captain chọn độ khó **Dễ / Vừa / Khó** (xem 4.3). Màn hình lớn hiện 3 lựa chọn kèm phần thưởng. Hết giờ thì tự chọn **Vừa**; nếu đội dính `forceDifficulty` thì bỏ qua bước này | 20s |
+| 2 | **READ** | Host/MC đọc câu hỏi trên màn hình lớn. Phone khóa nút và hiện "Nhìn lên màn hình" để cả đội cùng nghe hết câu | 20s (hoặc host mở ngay) |
 | 3 | **ANSWER** *(Thảo luận & Trả lời)* | Đội bàn bạc và Captain bấm A/B/C/D trên phone; chọn xong là khóa ngay | Theo độ khó (`easy`: 30s, `medium`: 60s, `hard`: 120s, `final`: 120s), hoặc theo event phạt/thưởng |
 | 4 | **REVEAL** | Công bố đáp án đúng, nguồn tham chiếu, giải thích ngắn | ~6s |
 | 5 | **ROLL** *(Dẫn lối)* | Nếu đúng: Người dẫn lối bấm "Dẫn lối", Ngôi sao dẫn lối chọn số bước (xem 4.3). Cả đội đếm to | ~5s |
@@ -166,7 +166,7 @@ Luật catch-up nằm ở 4.3: đội kém đội dẫn đầu **≥ 6 ô** tr�
 - **Kick người chơi:** host có thể xóa người chơi quấy rối khỏi phòng; thiết bị bị kick quay về màn hình tham gia và không tự rejoin lại đội cũ.
 
 ### 4.8 Nhịp độ (ước lượng)
-Giả định dẫn lối 6 sao (trung bình 3.5), thưởng độ khó trung bình ≈ +1 ô, tỉ lệ đúng khoảng 70%, có xen kẽ thẻ lùi/mất lượt: trung bình tiến ≈ **3 ô/lượt**. Thời gian trả lời là tối đa, đội thường khóa sớm hơn: mỗi lượt ≈ **1.5–1.7 phút**. Mỗi đội cần thêm ~1–2 lượt ở Cổng đích để trả lời đúng Câu chung kết.
+Giả định dẫn lối 6 sao (trung bình 3.5), thưởng độ khó trung bình ≈ +1 ô, tỉ lệ đúng khoảng 70%, có xen kẽ thẻ lùi/mất lượt: trung bình tiến ≈ **3 ô/lượt**. Thời gian trả lời là tối đa, đội thường khóa sớm hơn: mỗi lượt ≈ **1.5–1.7 phút** (chọn độ khó và đọc câu mỗi bước tối đa 20s; nếu đội thường dùng hết thì cộng thêm tới ~20s/lượt, bảng dưới chưa tính phần này). Mỗi đội cần thêm ~1–2 lượt ở Cổng đích để trả lời đúng Câu chung kết.
 
 | Độ dài board | Số vòng (6 sao) | 2 đội | 3 đội | 4 đội | 5–6 đội |
 |---|---|---|---|---|---|
@@ -314,7 +314,7 @@ Mọi đội cùng tham gia một hoạt động chung (đồng thanh đếm ng�
 | Tạo phòng | Tên buổi chơi, chọn câu hỏi (mặc định hoặc upload JSON/CSV kèm file mẫu)/pack, cài đặt |
 | Lobby | Mã phòng và QR rất lớn, danh sách đội, nút Khóa phòng và Bắt đầu |
 | Board | Bản đồ, token các đội, bảng ⭐, đội đang đến lượt được nhấn mạnh |
-| Chọn độ khó | 3 thẻ lớn Dễ / Vừa / Khó kèm thời gian và phần thưởng, đánh dấu nếu đội được catch-up; timer ~8s |
+| Chọn độ khó | 3 thẻ lớn Dễ / Vừa / Khó kèm thời gian và phần thưởng, đánh dấu nếu đội được catch-up; timer 20s |
 | Câu hỏi | Chữ lớn, 4 đáp án A/B/C/D, timer |
 | Reveal | Đáp án đúng, nguồn, giải thích |
 | Dẫn lối & di chuyển | Hàng 6 (hoặc 4) ngôi sao lớn, vệt sáng chạy chậm dần rồi dừng, sao trúng bừng sáng hiện số bước; token nhảy từng ô |
@@ -372,7 +372,7 @@ Mọi đội cùng tham gia một hoạt động chung (đồng thanh đếm ng�
 
 ### 8.3 Team preset & Bộ SVG nhân vật Kinh Thánh
 
-Ưu tiên dùng **bộ SVG pixel nhân vật Kinh Thánh** dựng sẵn làm token cho các đội thay cho biểu tượng vô tri; host vẫn có thể đổi tên đoàn, chọn nhân vật khác trong kho SVG có sẵn hoặc tùy biến màu đội:
+Ưu tiên dùng **bộ SVG pixel nhân vật Kinh Thánh** dựng sẵn làm token cho các đội thay cho biểu tượng vô tri; host vẫn có thể đổi tên đoàn và chọn nhân vật khác trong kho có sẵn của pack (lúc tạo phòng và ở lobby trước khi bắt đầu). Hai đoàn không được trùng nhân vật. Màu đội cố định theo thứ tự (team-1 … team-6), không tùy biến, để giữ tương phản trên máy chiếu. Ảnh tự tải lên chưa hỗ trợ.
 
 | Tên đoàn | TokenKey | Nhân vật Kinh Thánh (SVG Pixel) |
 |---|---|---|

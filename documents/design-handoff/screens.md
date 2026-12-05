@@ -9,7 +9,7 @@ Canvas: https://claude.ai/artifact/AF6rF3aGLERgS2ZFfFMZ6B — mở từng màn b
 | DisplayLobby | `LOBBY` | hero-dark.png, RoomCode, QR (placeholder), TeamChip × 4 |
 | Main (Board 36 ô) | Giữa các bước, `TURN_START`, `MOVE` | BoardTile × 36 trên background.png phủ tối, TeamChip (bảng điểm), TileLegend compact (mở), banner lượt |
 | Board48, Board60 | Như trên với board 48/60 ô | BoardTile `pawns="inside"`, TileLegend (thu gọn) |
-| DisplayChoose | `CHOOSE_DIFFICULTY` | 3 thẻ Dễ/Vừa/Khó, Timer 8s, dòng catch-up |
+| DisplayChoose | `CHOOSE_DIFFICULTY` | 3 thẻ Dễ/Vừa/Khó, Timer 20s, dòng catch-up |
 | DisplayQuestion | `READ` / `ANSWER` | Câu hỏi (style `question`), 4 đáp án, Timer theo độ khó |
 | DisplayReveal | `REVEAL` | Đáp án đúng, nguồn + trích bản 1925 |
 | DisplayLead | `ROLL` → `MOVE` | StarPath (6 sao), phép cộng: số sao + thưởng độ khó + catch-up |
