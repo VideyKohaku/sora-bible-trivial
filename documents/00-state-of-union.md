@@ -18,6 +18,7 @@ Game đố vui theo đội, đua trên board (pack Giáng Sinh "Đường Đến
 - **Thứ tự phase (chốt 2026-12-06):** làm **Phase 3 (engine luật 1.1) trước** trên Local, Phase 2 (Supabase phía client) sau. Lý do: engine là hàm thuần, tách khỏi transport; Phase 2 chỉ kiểm trọn được khi đã có lượt chơi (ân hạn 500ms, đồng hồ, kết nối lại giữa lượt). Điều kiện: Phase 3 phải có guard từ chối lệnh sai phase / sai `turn_number` / sai vai trò / đã xử lý, kèm test, để mạng thật ở Phase 2 không lộ lỗ hổng luật.
 - **Thời gian (chốt 2026-12-06):** `CHOOSE_SEC` 20s, `READ_SEC` 20s, `SELECT_TARGET_SEC` 15s. Đã sửa `rules.ts`, GDD (bảng lượt + ghi chú nhịp độ 4.8), system design 7.3/14.2/15, `screens.md`. Artboard trên canvas vẫn ghi 8s.
 - **Board 24 ô:** bỏ khỏi settings (chốt), chỉ còn minh họa trong GDD 8.4.
+- **Link Display giữ `#display=CODE&k=KEY` (chốt 2026-12-06):** mã phòng là công khai, `KEY` (server sinh, chỉ host có) giới hạn người nhận state; mở Display cùng trình duyệt với host không cần `k=`. Nối phía client ở Phase 2.
 - **Git:** commit thẳng trên nhánh hiện tại `feature/ui-design-handoff-preparation`; không dùng `feature/app-scaffold` (nhánh rỗng, cùng commit `3136faa`, có thể xóa khi người dùng đồng ý).
 - Theme: Display + Player `data-theme="christmas"` (từ `pack.defaultTheme`), Host Controller `data-theme="light"`.
 
@@ -57,7 +58,6 @@ Sau Phase 3: Phase 2 + chơi thử nhiều phone thật; cập nhật system des
 ## 6. Còn treo
 - PR vào `main`: cần push `main` + nhánh; tạo PR bằng tay trên GitHub hoặc cài `gh`.
 - Có chép quy ước code (system design 5.3) sang `AGENTS.md` không.
-- Link Display `#display=CODE&k=KEY`: đã giải thích lý do cho người dùng (2026-12-06), **chờ người dùng chốt giữ hay bỏ `k=`**.
 - Display hiện letterbox 16:9 cả trên phone dọc (đúng handoff). Nếu người dùng muốn Display tự xếp lại cho màn dọc thì là thay đổi thiết kế, cần review.
 - Chênh lệch artboard ↔ design system còn lại (xem phân tích 2026-12-05): artboard có thêm "chia đoàn ngẫu nhiên", "Thêm đoàn", "Đổi đoàn" trên phone, "Chấp nhận đáp án khác", tên buổi chơi, mã phòng 4 ký tự (code sinh 5): chưa chốt có đưa vào GDD không.
 - `.mcp.json` có MCP `supabase` (project `rxijoefxabibvqbnrnun`) chưa xác thực; lệnh ghi DB qua MCP bị từ chối, sửa DB thì đưa SQL cho người dùng dán.
