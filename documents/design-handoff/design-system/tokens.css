@@ -1,0 +1,156 @@
+/* sora-bible-trivial — compiled from tokens.json for this canvas */
+:root, [data-theme="light"] {
+  --paper-050: #ece4d4;
+  --paper-100: #faf6ee;
+  --paper-200: #ffffff;
+  --ink: #141a26;
+  --ink-muted: #4f5668;
+  --line: #141a26;
+  --shadow-ink: #141a26;
+  --grass: #1f9e57;
+  --on-grass: #141a26;
+  --grass-soft: #bfe8cb;
+  --grass-ink: #1a7a42;
+  --sky: #1a73d9;
+  --on-sky: #ffffff;
+  --sky-soft: #c4ddf8;
+  --sun: #ffc21a;
+  --sun-ink: #8a5a00;
+  --sun-soft: #ffe08a;
+  --berry: #f05a47;
+  --on-berry: #141a26;
+  --berry-soft: #f9c6bf;
+  --berry-ink: #c23426;
+  --focus: var(--sky);
+  --team-1: #f05a47;
+  --team-2: #1f6fd1;
+  --team-3: #178042;
+  --team-4: #ffc21a;
+  --team-5: #8a5cc7;
+  --team-6: #2bc4bd;
+  --tile-face: #e9dfc6;
+  --tile-point: #9a6a10;
+  --tile-chance: #e8b73a;
+  --tile-challenge: #b3202a;
+  --tile-room: #2f6a4a;
+  --tile-rest: #2f6a4a;
+  --tile-start: #1f5a3a;
+  --tile-gate: #24375e;
+  --tile-finish: #d8f0c0;
+  --tile-finish-ring: #3fae5a;
+  --pixel-sm: 0 2px 0 0 #141a26;
+  --pixel-md: 0 4px 0 0 #141a26;
+  --pixel-lg: 0 8px 0 0 #141a26;
+}
+[data-theme="dark"] {
+  --paper-050: #07090d;
+  --paper-100: #0e1218;
+  --paper-200: #1b222d;
+  --ink: #f6f1e6;
+  --ink-muted: #b4bccb;
+  --line: #98a2b8;
+  --shadow-ink: #000000;
+  --grass: #4fd68a;
+  --on-grass: #0e1218;
+  --grass-soft: #1f5c38;
+  --grass-ink: #4fd68a;
+  --sky: #6fb6ff;
+  --on-sky: #0e1218;
+  --sky-soft: #1e4c7f;
+  --sun: #ffd23f;
+  --sun-ink: #ffd23f;
+  --sun-soft: #5e4a0f;
+  --berry: #ff7466;
+  --on-berry: #0e1218;
+  --berry-soft: #6e2a22;
+  --berry-ink: #ff7466;
+  --focus: var(--sky);
+  --team-1: #f05a47;
+  --team-2: #1f6fd1;
+  --team-3: #178042;
+  --team-4: #ffc21a;
+  --team-5: #8a5cc7;
+  --team-6: #2bc4bd;
+  --tile-face: #e9dfc6;
+  --tile-point: #9a6a10;
+  --tile-chance: #e8b73a;
+  --tile-challenge: #b3202a;
+  --tile-room: #2f6a4a;
+  --tile-rest: #2f6a4a;
+  --tile-start: #1f5a3a;
+  --tile-gate: #24375e;
+  --tile-finish: #d8f0c0;
+  --tile-finish-ring: #3fae5a;
+  --pixel-sm: 0 2px 0 0 #000000;
+  --pixel-md: 0 4px 0 0 #000000;
+  --pixel-lg: 0 8px 0 0 #000000;
+}
+[data-theme="christmas"] {
+  --paper-050: #0a1326;
+  --paper-100: #0f1b33;
+  --paper-200: #18284a;
+  --ink: #f7f5ee;
+  --ink-muted: #b7c0d3;
+  --line: #8b9bbd;
+  --shadow-ink: #000000;
+  --grass: #4fc77f;
+  --on-grass: #0f1b33;
+  --grass-soft: #0b3d2e;
+  --grass-ink: #4fc77f;
+  --sky: #6fb6ff;
+  --on-sky: #0f1b33;
+  --sky-soft: #1e4a7a;
+  --sun: #e8b73a;
+  --sun-ink: #e8b73a;
+  --sun-soft: #4a3a12;
+  --berry: #b3202a;
+  --on-berry: #f7f5ee;
+  --berry-soft: #5a1a20;
+  --berry-ink: #ff7a6e;
+  --focus: var(--sky);
+  --team-1: #f05a47;
+  --team-2: #1f6fd1;
+  --team-3: #178042;
+  --team-4: #ffc21a;
+  --team-5: #8a5cc7;
+  --team-6: #2bc4bd;
+  --tile-face: #e9dfc6;
+  --tile-point: #9a6a10;
+  --tile-chance: #e8b73a;
+  --tile-challenge: #b3202a;
+  --tile-room: #2f6a4a;
+  --tile-rest: #2f6a4a;
+  --tile-start: #1f5a3a;
+  --tile-gate: #24375e;
+  --tile-finish: #d8f0c0;
+  --tile-finish-ring: #3fae5a;
+  --pixel-sm: 0 2px 0 0 #000000;
+  --pixel-md: 0 4px 0 0 #000000;
+  --pixel-lg: 0 8px 0 0 #000000;
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-0: 0px;
+  --radius-1: 2px;
+  --radius-full: 9999px;
+  --border-thin: 2px;
+  --border-thick: 4px;
+  --font-pixel: "Pixelify Sans", "VT323", ui-monospace, monospace;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.pixel-hero { font-family: var(--font-pixel); font-size: 72px; line-height: 72px; font-weight: 600; }
+.room-code { font-family: var(--font-sans); font-size: 40px; line-height: 48px; font-weight: 700; letter-spacing: 0.08em; }
+.number { font-family: var(--font-sans); font-size: 32px; line-height: 36px; font-weight: 700; }
+.question { font-family: var(--font-sans); font-size: 36px; line-height: 46px; font-weight: 600; }
+.title { font-family: var(--font-sans); font-size: 28px; line-height: 36px; font-weight: 700; }
+.heading { font-family: var(--font-sans); font-size: 20px; line-height: 28px; font-weight: 700; }
+.body-lg { font-family: var(--font-sans); font-size: 18px; line-height: 28px; font-weight: 500; }
+.body { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; }
+.label { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; }
+.caption { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; }

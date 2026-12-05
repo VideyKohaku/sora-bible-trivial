@@ -1,0 +1,187 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Pixelify+Sans:wght@400..700&family=VT323&display=swap");
+
+/* ---------- base ---------- */
+body { margin: 0; background: var(--paper-100); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 24px; -webkit-font-smoothing: antialiased; }
+.sbt-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-4) var(--space-6); }
+.sbt-col { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-4) var(--space-6); }
+
+/* ---------- the pixel frame ----------
+   A 2px outline drawn with four offset shadows (so the corners stay notched, like a sprite),
+   plus a hard drop shadow cut 2px narrower so it follows the notch. --drop is the drop depth. */
+.sbt-frame {
+  --frame: var(--line); --drop: 4px;
+  border-radius: var(--radius-0);
+  box-shadow:
+    0 -2px 0 0 var(--frame), 0 2px 0 0 var(--frame),
+    -2px 0 0 0 var(--frame), 2px 0 0 0 var(--frame),
+    0 calc(var(--drop) + 2px) 0 -2px var(--shadow-ink);
+}
+
+.sbt-icon { display: inline-block; flex: none; image-rendering: pixelated; }
+.sbt-img-glyph { object-fit: contain; }
+
+/* ---------- Button ---------- */
+.sbt-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  font: 600 14px/20px var(--font-sans); height: 40px; padding: 0 var(--space-4); margin: 2px 2px 6px;
+  border: 0; cursor: pointer; background: var(--paper-200); color: var(--ink);
+  transition: transform 60ms steps(1), box-shadow 60ms steps(1);
+}
+.sbt-btn-lg { height: 56px; padding: 0 var(--space-6); font-size: 18px; line-height: 28px; }
+.sbt-btn-block { display: flex; width: calc(100% - 4px); }
+.sbt-btn-primary { background: var(--grass); color: var(--on-grass); }
+.sbt-btn-danger { background: var(--berry); color: var(--on-berry); }
+.sbt-btn-lead { background: var(--sun); color: #141a26; }
+.sbt-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.sbt-btn:active:not(:disabled) { transform: translateY(4px); --drop: 0px; }
+.sbt-btn:focus-visible, .sbt-answer:focus-visible, .sbt-drop:focus-within { outline: 3px solid var(--focus); outline-offset: 4px; }
+.sbt-btn:disabled { cursor: not-allowed; background: var(--paper-050); color: var(--ink-muted); --frame: var(--ink-muted); --drop: 0px; transform: translateY(4px); }
+
+/* ---------- Panel ---------- */
+.sbt-panel { background: var(--paper-200); color: var(--ink); margin: 2px 2px 10px; --drop: 8px; }
+.sbt-panel-title { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); font: 700 20px/28px var(--font-sans); border-bottom: 2px solid var(--line); }
+.sbt-panel-body { padding: var(--space-4); }
+.sbt-panel-sun { background: var(--sun-soft); }
+.sbt-panel-sun .sbt-panel-title { background: var(--sun); color: #141a26; }
+.sbt-panel-berry { background: var(--berry-soft); }
+.sbt-panel-berry .sbt-panel-title { background: var(--berry); color: var(--on-berry); }
+.sbt-panel-grass { background: var(--grass-soft); }
+.sbt-panel-grass .sbt-panel-title { background: var(--grass); color: var(--on-grass); }
+
+/* ---------- RoomCode ---------- */
+.sbt-room { display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-6); background: var(--paper-200); margin: 2px 2px 6px; }
+.sbt-room-label { font: 600 14px/20px var(--font-sans); color: var(--ink-muted); }
+.sbt-room-code { display: flex; gap: var(--space-2); }
+.sbt-room-char { display: inline-grid; place-items: center; width: 48px; height: 60px; background: var(--paper-050); font: 700 40px/1 var(--font-sans); color: var(--ink); box-shadow: inset 0 -4px 0 0 var(--sky); }
+.sbt-room-hint { font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+
+/* ---------- team colours (fixed across themes) ---------- */
+.sbt-team-1 { --team: var(--team-1); --on-team: #141a26; }
+.sbt-team-2 { --team: var(--team-2); --on-team: #ffffff; }
+.sbt-team-3 { --team: var(--team-3); --on-team: #ffffff; }
+.sbt-team-4 { --team: var(--team-4); --on-team: #141a26; }
+.sbt-team-5 { --team: var(--team-5); --on-team: #ffffff; }
+.sbt-team-6 { --team: var(--team-6); --on-team: #141a26; }
+.sbt-token { position: relative; display: inline-grid; place-items: center; flex: none; overflow: hidden; background: var(--team); color: var(--on-team); font-family: var(--font-sans); font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px #141a26; }
+.sbt-token-img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+
+/* ---------- TeamChip ---------- */
+.sbt-chip { position: relative; display: inline-flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); min-width: 200px; background: var(--paper-200); margin: 2px 2px 6px; }
+.sbt-chip.is-active { --frame: var(--sky); box-shadow: 0 -4px 0 0 var(--sky), 0 4px 0 0 var(--sky), -4px 0 0 0 var(--sky), 4px 0 0 0 var(--sky), 0 8px 0 -2px var(--shadow-ink); }
+.sbt-chip-turn { position: absolute; left: -18px; top: 50%; width: 8px; height: 12px; margin-top: -6px; background: var(--sky); clip-path: polygon(0 0, 50% 0, 50% 17%, 75% 17%, 75% 33%, 100% 33%, 100% 67%, 75% 67%, 75% 83%, 50% 83%, 50% 100%, 0 100%); }
+.sbt-chip-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.sbt-chip-name { font: 700 16px/22px var(--font-sans); }
+.sbt-chip-motto { font: 500 12px/16px var(--font-sans); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sbt-chip-score { font: 700 26px/1 var(--font-sans); font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+
+/* ---------- BoardTile ----------
+   A physical game piece: parchment face (tile-*) the same in every theme, ink outline, hard drop,
+   and an 8-bit bevel (light top-left, dark bottom-right). Kinds are solid colour blocks. */
+.sbt-tile { position: relative; display: inline-grid; place-items: center; width: 72px; height: 72px; margin: 2px 2px 6px;
+  --frame: #141a26; --tile: var(--tile-face); --tile-ink: #141a26; --bevel: rgba(255, 255, 255, 0.4); --shade: rgba(20, 26, 38, 0.16);
+  background: var(--tile); color: var(--tile-ink);
+  box-shadow: 0 -2px 0 0 var(--frame), 0 2px 0 0 var(--frame), -2px 0 0 0 var(--frame), 2px 0 0 0 var(--frame), 0 8px 0 -2px #000000,
+    inset 3px 3px 0 0 var(--bevel), inset -3px -3px 0 0 var(--shade); }
+.sbt-tile-num { position: absolute; top: 0; left: 0; padding: 1px 4px 2px; background: #141a26; color: #f4ead2; font: 700 12px/14px var(--font-sans); font-variant-numeric: tabular-nums; }
+.sbt-tile-icon { color: inherit; }
+.sbt-tile-point .sbt-tile-icon { color: var(--tile-point); }
+.sbt-tile-rest .sbt-tile-icon { color: var(--tile-rest); }
+.sbt-tile-room .sbt-tile-icon { color: var(--tile-room); }
+.sbt-tile-chance { --tile: var(--tile-chance); }
+.sbt-tile-challenge { --tile: var(--tile-challenge); --tile-ink: #f7f5ee; --bevel: rgba(255, 255, 255, 0.22); --shade: rgba(0, 0, 0, 0.22); }
+.sbt-tile-start { --tile: var(--tile-start); --tile-ink: #f7f5ee; --bevel: rgba(255, 255, 255, 0.18); --shade: rgba(0, 0, 0, 0.22); }
+.sbt-tile-gate { --tile: var(--tile-gate); --tile-ink: var(--tile-chance); --bevel: rgba(255, 255, 255, 0.16); --shade: rgba(0, 0, 0, 0.25); }
+.sbt-tile-finish { --tile: var(--tile-finish); --bevel: rgba(255, 255, 255, 0.6); --shade: rgba(31, 90, 58, 0.22);
+  box-shadow: 0 -2px 0 0 #141a26, 0 2px 0 0 #141a26, -2px 0 0 0 #141a26, 2px 0 0 0 #141a26,
+    0 0 0 6px var(--tile-finish-ring), 0 0 0 8px #141a26, 0 14px 0 0 #000000,
+    inset 3px 3px 0 0 var(--bevel), inset -3px -3px 0 0 var(--shade); }
+.sbt-tile-finish .sbt-tile-num { background: var(--tile-finish-ring); color: #141a26; }
+.sbt-tile-finish .sbt-tile-label { top: -34px; }
+.sbt-tile-finish .sbt-tile-label.is-bottom { top: calc(100% + 16px); }
+.sbt-tile.is-active { box-shadow: 0 -4px 0 0 var(--sky), 0 4px 0 0 var(--sky), -4px 0 0 0 var(--sky), 4px 0 0 0 var(--sky), 0 0 0 6px #141a26, 0 12px 0 0 #000000,
+    inset 4px 4px 0 0 var(--bevel), inset -4px -4px 0 0 var(--shade); }
+.sbt-tile-label { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); z-index: 2; padding: 0 8px; background: #141a26; color: #f4ead2; font: 700 13px/22px var(--font-sans); white-space: nowrap; box-shadow: 0 0 0 2px #f4ead2; }
+/* pawns sit ACROSS the tile's bottom edge: half on, half below (leave a 40px lane under each row). */
+.sbt-tile-pawns { position: absolute; left: 50%; top: calc(100% - 16px); transform: translateX(-50%); display: flex; align-items: flex-start; z-index: 2; }
+.sbt-pawn { display: inline-flex; flex-direction: column; align-items: center; flex: none; margin-left: -6px; }
+.sbt-pawn:first-child { margin-left: 0; }
+.sbt-pawn-name { margin-top: 2px; padding: 0 4px; max-width: 80px; background: var(--team); color: var(--on-team); font: 700 12px/16px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 0 2px #141a26; }
+.sbt-pawn:not(.is-compact) { position: relative; z-index: 1; }
+.sbt-tile-label.is-bottom { top: calc(100% + 10px); }
+.sbt-tile.has-pawns:not(.pawns-inside) .sbt-tile-label.is-bottom { top: calc(100% + 44px); }
+/* pawns="inside": dense boards (48–60 tiles). Avatars sit inside the tile's bottom; names live in the scoreboard. */
+.sbt-tile.pawns-inside.has-pawns .sbt-tile-icon { transform: translateY(-13px) scale(0.75); }
+.sbt-tile-crowd { position: absolute; left: 4px; right: 4px; bottom: 5px; display: flex; justify-content: center; }
+.sbt-tile-crowd .sbt-token { margin-left: -6px; box-shadow: 0 0 0 2px #141a26; }
+.sbt-tile-crowd .sbt-token:first-child { margin-left: 0; }
+.sbt-tile-more { align-self: center; margin-left: 4px; font: 700 12px/16px var(--font-sans); color: inherit; }
+
+/* ---------- TileLegend ---------- */
+.sbt-legend { background: var(--paper-200); color: var(--ink); margin: 2px 2px 6px; }
+.sbt-legend-sum { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font: 700 14px/20px var(--font-sans); cursor: pointer; list-style: none; }
+.sbt-legend-sum::-webkit-details-marker { display: none; }
+.sbt-legend-sum::after { content: "+"; margin-left: auto; font: 700 18px/1 var(--font-sans); color: var(--ink-muted); }
+.sbt-legend[open] > .sbt-legend-sum::after { content: "−"; }
+.sbt-legend-sum:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sbt-legend-list { list-style: none; margin: 0; padding: 4px 12px 12px; display: grid; gap: 8px 12px; }
+.sbt-legend.is-compact .sbt-legend-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sbt-legend-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sbt-legend-text { display: flex; flex-direction: column; min-width: 0; }
+.sbt-legend-name { font: 600 14px/18px var(--font-sans); }
+.sbt-legend-meaning { font: 500 13px/18px var(--font-sans); color: var(--ink-muted); }
+.sbt-tile.sbt-tile-mini { width: 28px; height: 28px; margin: 2px; flex: none;
+  box-shadow: 0 -2px 0 0 var(--frame), 0 2px 0 0 var(--frame), -2px 0 0 0 var(--frame), 2px 0 0 0 var(--frame), inset 2px 2px 0 0 var(--bevel), inset -2px -2px 0 0 var(--shade); }
+
+.sbt-tile.sbt-tile-mini.sbt-tile-finish { box-shadow: 0 0 0 2px #141a26, 0 0 0 4px var(--tile-finish-ring), 0 0 0 5px #141a26, inset 2px 2px 0 0 var(--bevel), inset -2px -2px 0 0 var(--shade); }
+
+/* ---------- StarPath (Dẫn lối) ---------- */
+.sbt-starpath { display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.sbt-starpath-row { display: flex; gap: var(--space-3); }
+.sbt-star { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); width: 72px; height: 88px; margin: 2px 2px 6px; background: var(--paper-200); color: var(--ink-muted); }
+.sbt-star .sbt-icon { color: var(--ink-muted); opacity: .4; }
+.sbt-star-num { font: 700 26px/1 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); }
+.sbt-star.is-glow { background: var(--sun-soft); }
+.sbt-star.is-glow .sbt-icon { color: var(--sun-ink); opacity: 1; }
+.sbt-star.is-chosen { background: var(--sun); transform: translateY(-4px);
+  box-shadow: 0 -4px 0 0 var(--line), 0 4px 0 0 var(--line), -4px 0 0 0 var(--line), 4px 0 0 0 var(--line), 0 12px 0 -2px var(--shadow-ink); }
+.sbt-star.is-chosen .sbt-icon, .sbt-star.is-chosen .sbt-star-num { color: #141a26; opacity: 1; }
+.sbt-starpath-caption { font: 600 14px/20px var(--font-sans); color: var(--ink-muted); min-height: 20px; }
+.sbt-starpath-caption.is-on { font: 700 20px/28px var(--font-sans); color: var(--ink); }
+
+/* ---------- Timer ---------- */
+.sbt-timer { display: inline-flex; align-items: center; gap: var(--space-3); }
+.sbt-timer-num { font: 700 30px/1 var(--font-sans); font-variant-numeric: tabular-nums; min-width: 3.2ch; color: var(--ink); }
+.sbt-timer-track { display: inline-flex; gap: 2px; padding: 4px; background: var(--paper-050); margin: 2px 2px 6px; --drop: 0px; }
+.sbt-timer-track i { width: 14px; height: 20px; background: transparent; }
+.sbt-timer-track i.on { background: var(--grass); }
+.sbt-timer.is-low .sbt-timer-track i.on { background: var(--berry); }
+.sbt-timer.is-low .sbt-timer-num { color: var(--berry-ink); }
+
+/* ---------- AnswerButton (phone remote) ---------- */
+.sbt-answer { display: flex; align-items: center; gap: var(--space-3); width: calc(100% - 4px); min-height: 64px; padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); margin: 2px 2px 6px; border: 0; background: var(--paper-200); color: var(--ink); font: 500 18px/26px var(--font-sans); text-align: left; cursor: pointer; }
+.sbt-answer:active:not(:disabled) { transform: translateY(4px); --drop: 0px; }
+.sbt-answer-key { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; background: var(--paper-050); font: 700 24px/1 var(--font-sans); }
+.sbt-answer-text { flex: 1; }
+.sbt-answer.is-selected { background: var(--sky-soft); box-shadow: 0 -4px 0 0 var(--sky), 0 4px 0 0 var(--sky), -4px 0 0 0 var(--sky), 4px 0 0 0 var(--sky), 0 8px 0 -2px var(--shadow-ink); }
+.sbt-answer.is-selected .sbt-answer-key { background: var(--sky); color: var(--on-sky); }
+.sbt-answer.is-correct { background: var(--grass-soft); cursor: default; }
+.sbt-answer.is-correct .sbt-answer-key { background: var(--grass); color: var(--on-grass); }
+.sbt-answer.is-correct .sbt-icon { color: var(--grass-ink); }
+.sbt-answer.is-wrong { background: var(--berry-soft); cursor: default; }
+.sbt-answer.is-wrong .sbt-answer-key { background: var(--berry); color: var(--on-berry); }
+.sbt-answer.is-wrong .sbt-icon { color: var(--berry-ink); }
+.sbt-answer.is-disabled { color: var(--ink-muted); cursor: not-allowed; --frame: var(--ink-muted); --drop: 0px; transform: translateY(4px); }
+
+/* ---------- PackDrop ---------- */
+.sbt-drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); min-height: 148px; padding: var(--space-6); background: var(--paper-050); color: var(--ink); text-align: center; cursor: pointer;
+  background-image: linear-gradient(90deg, var(--line) 50%, transparent 50%), linear-gradient(90deg, var(--line) 50%, transparent 50%), linear-gradient(0deg, var(--line) 50%, transparent 50%), linear-gradient(0deg, var(--line) 50%, transparent 50%);
+  background-size: 12px 2px, 12px 2px, 2px 12px, 2px 12px; background-position: 0 0, 0 100%, 0 0, 100% 0; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y; }
+.sbt-drop:hover { background-color: var(--sky-soft); }
+.sbt-drop-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.sbt-drop-title { font: 700 16px/24px var(--font-sans); }
+.sbt-drop-sub { font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+.sbt-drop.is-ready { background-color: var(--grass-soft); }
+.sbt-drop.is-ready .sbt-icon { color: var(--grass-ink); }
+.sbt-drop.is-error { background-color: var(--berry-soft); }
+.sbt-drop.is-error .sbt-icon { color: var(--berry-ink); }
+

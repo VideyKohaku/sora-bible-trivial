@@ -137,7 +137,7 @@ Role xoay tự động sang người kế tiếp đang online trong đội mỗi
 - **Catch-up:** đội trả lời đúng mà đang **kém đội dẫn đầu từ 6 ô trở lên** (tính lúc vừa trả lời xong, trước khi dẫn lối) được **+1 ô**. Đội đứng ở Cổng đích vẫn được tính là đội dẫn đầu. Áp dụng với mọi số đội; nhiều đội có thể cùng được hưởng.
 - **Số ô tiến khi đúng** = số bước dẫn lối + thưởng độ khó (0 / 1 / 2) + catch-up (0 / 1).
 - **Ngôi sao dẫn lối** (thay cho xúc xắc, giữ không khí thánh thiện, không gợi cờ bạc):
-  - Màn hình lớn hiện một hàng **6 ngôi sao** đánh số 1–6 (hoặc **4 sao** nếu host chọn), gợi hình ngôi sao dẫn đường các nhà thông thái đến Bết-lê-hem.
+  - Màn hình lớn hiện một hàng **6 ngôi sao** đánh số 1–6 (hoặc **4 sao** nếu host chọn), gợi hình ngôi sao dẫn đường các thầy bác sĩ ở đông phương đến Bết-lê-hem.
   - Một vệt sáng chạy qua các sao, chậm dần rồi dừng ở một sao (~2.5s). Sao đó bừng sáng; con số trên sao là **số bước dẫn lối**.
   - Xác suất **đều** như xúc xắc (mặc định 6 sao: 1–6, trung bình 3.5), nên cân bằng và nhịp độ không đổi.
   - Không dùng vòng quay, cuộn kiểu máy đánh bạc, hay lời dẫn kiểu "Chúa chọn / bốc thăm" để tránh liên tưởng cờ bạc hoặc bói toán.
@@ -354,7 +354,7 @@ Mọi đội cùng tham gia một hoạt động chung (đồng thanh đếm ng�
 | Mục | Giá trị |
 |---|---|
 | Tên | Đường Đến Bết-lê-hem |
-| Câu chuyện khung | Mỗi đội là một **đoàn lữ hành** cùng hướng về Bết-lê-hem để tìm thấy Hài Nhi nằm trong máng cỏ |
+| Câu chuyện khung | Mỗi đội là một **đoàn lữ hành** cùng hướng về Bết-lê-hem để tìm thấy con trẻ nằm trong máng cỏ |
 | Nhãn | "Đoàn" (đội), "Cơ hội", "Thử thách", "Ngôi sao" (điểm) |
 | Style mặc định | **Pixel** (Giáng Sinh 8-bit/16-bit) |
 | Board mặc định | Theo số đội (xem 4.8); 4 vùng, chuẩn 48 ô = 4 × 12 ô; có sơ đồ rút gọn 24 ô |
@@ -376,12 +376,12 @@ Mọi đội cùng tham gia một hoạt động chung (đồng thanh đếm ng�
 
 | Tên đoàn | TokenKey | Nhân vật Kinh Thánh (SVG Pixel) |
 |---|---|---|
-| Đoàn Mục Đồng | `shepherd` | Người chăn chiên (cầm gậy mục đồng) |
-| Đoàn Đạo Sĩ | `magi` | Nhà thông thái phương Đông (đội mũ/cầm hộp lễ vật) |
+| Đoàn Chăn Chiên | `shepherd` | Kẻ chăn chiên (cầm gậy chăn chiên) |
+| Đoàn Bác Sĩ | `magi` | Thầy bác sĩ ở đông phương (đội mũ/cầm hộp lễ vật) |
 | Đoàn Thiên Sứ | `angel` | Thiên sứ Gáp-ri-ên |
 | Đoàn Lữ Hành | `travelers` | Giô-sép & Ma-ri trên đường đến Bết-lê-hem |
 | Đoàn Si-mê-ôn | `simeon` | Cụ Si-mê-ôn trong đền thờ |
-| Đoàn A-ne | `anna` | Nữ tiên tri A-ne |
+| Đoàn An-ne | `anna` | Nữ tiên tri An-ne |
 
 Host có thể đặt tên riêng; mỗi đoàn có một khẩu hiệu dùng ở thử thách "Hô khẩu hiệu".
 
@@ -419,7 +419,7 @@ Host có thể đặt tên riêng; mỗi đoàn có một khẩu hiệu dùng �
 | 19 | Cơ hội | Ngoại ô Bết-lê-hem | |
 | 20 | Điểm | Con đường đá | +2 ⭐ |
 | 21 | Nghỉ chân | Đồng cỏ chăn chiên | |
-| 22 | Thử thách | Tin vui cho mục đồng | |
+| 22 | Thử thách | Tin lành cho kẻ chăn chiên | |
 | 23 | Cổng đích | Ngôi sao dừng lại | Thi Câu chung kết |
 | 24 | Đích | Máng cỏ | Thắng |
 
@@ -430,9 +430,9 @@ Host có thể đặt tên riêng; mỗi đoàn có một khẩu hiệu dùng �
 | 1 | Ánh sao chỉ lối | Ánh sao soi đường cho đoàn | Tiến 3 ô |
 | 2 | Gió ngược sa mạc | Cát bay mù mịt, đoàn đi chậm lại | Lùi 3 ô (không kích hoạt ô đáp xuống) |
 | 3 | Nhà trọ hết chỗ | Phải nghỉ ngoài trời một đêm | Mất lượt kế tiếp |
-| 4 | Thiên sứ báo tin | Tin vui đến bất ngờ | Thêm 1 lượt |
-| 5 | Lễ vật của đạo sĩ | Đoàn nhận được món quà quý | +3 ⭐ |
-| 6 | Mục đồng vội vã | Họ chạy đi tìm Hài Nhi | Tiến 2 ô và +1 ⭐ |
+| 4 | Thiên sứ báo tin | Tin lành đến bất ngờ | Thêm 1 lượt |
+| 5 | Lễ vật của thầy bác sĩ | Đoàn nhận được món quà quý | +3 ⭐ |
+| 6 | Kẻ chăn chiên vội vàng | Họ vội vàng đi tìm con trẻ | Tiến 2 ô và +1 ⭐ |
 | 7 | Hê-rốt gây rối | Con đường trở nên nguy hiểm | Lùi 2 ô (không kích hoạt ô đáp xuống) |
 | 8 | Si-mê-ôn kiên nhẫn chờ đợi | Chờ đợi không uổng phí | +2 ⭐ |
 | 9 | Đoàn người đông đúc | Chen chúc giữa đám đông | Đổi chỗ với đoàn đứng ngay phía trước (đang dẫn đầu thì +2 ⭐) |
@@ -446,7 +446,7 @@ Host có thể đặt tên riêng; mỗi đoàn có một khẩu hiệu dùng �
 
 | # | Tên | Kiểu | Cách chơi | Thời gian | Tiêu chí đạt | Thưởng |
 |---|---|---|---|---|---|---|
-| 1 | Diễn không lời | Diễn | Một người diễn một cảnh (thiên sứ báo tin cho mục đồng), đoàn đoán | 60s | Đoàn nói đúng tên cảnh trước khi hết giờ | Tiến 2 ô |
+| 1 | Diễn không lời | Diễn | Một người diễn một cảnh (thiên sứ báo tin cho kẻ chăn chiên), đoàn đoán | 60s | Đoàn nói đúng tên cảnh trước khi hết giờ | Tiến 2 ô |
 | 2 | Vẽ đoán | Vẽ | Vẽ ngôi sao, máng cỏ, lạc đà..., đoàn đoán | 60s | Đoàn đoán đúng vật trước khi hết giờ | Tiến 2 ô |
 | 3 | Tạo hình máng cỏ | Tạo dáng | Cả đoàn tạo dáng một cảnh Giáng Sinh; host hỏi cả phòng giơ tay | 30s chuẩn bị | Quá nửa phòng giơ tay | +3 ⭐ |
 | 4 | Hô khẩu hiệu | Khẩu hiệu | Cả đoàn hô khẩu hiệu của mình | 20s | Cả đoàn hô đồng thanh, đủ to, không vấp | +2 ⭐ |
@@ -474,9 +474,9 @@ Host có thể đặt tên riêng; mỗi đoàn có một khẩu hiệu dùng �
 | Lời hứa & tiên tri | Các lời tiên tri về Đấng Mê-si-a (Ê-sai, Mi-chê) |
 | Tin mừng cho Ma-ri và Giô-sép | Thiên sứ Gáp-ri-ên, giấc mơ của Giô-sép |
 | Đêm Chúa giáng sinh | Kiểm tra dân số, nhà trọ, máng cỏ |
-| Mục đồng & thiên sứ | Tin vui cho người chăn chiên |
-| Đạo sĩ & Hê-rốt | Ngôi sao, lễ vật, Giê-ru-sa-lem |
-| Nhân vật phụ | Si-mê-ôn, A-ne, Xa-cha-ri, Ê-li-sa-bét |
+| Kẻ chăn chiên & thiên sứ | Tin lành cho kẻ chăn chiên |
+| Thầy bác sĩ & Hê-rốt | Ngôi sao, lễ vật, Giê-ru-sa-lem |
+| Nhân vật phụ | Si-mê-ôn, An-ne, Xa-cha-ri, Ê-li-sa-bét |
 | Ý nghĩa Giáng Sinh | Em-ma-nu-ên, bình an, ân điển |
 
 **Câu hỏi mẫu**
@@ -487,8 +487,8 @@ Host có thể đặt tên riêng; mỗi đoàn có một khẩu hiệu dùng �
 | 2 | Chúa Giê-xu giáng sinh tại thành nào? | Bết-lê-hem | Ma-thi-ơ 2, Lu-ca 2 | Dễ |
 | 3 | Vì sao Giô-sép và Ma-ri đi đến Bết-lê-hem? | Vì lệnh kiểm tra dân số | Lu-ca 2 | Dễ |
 | 4 | Những người đầu tiên được thiên sứ báo tin Chúa giáng sinh là ai? | Những người chăn chiên | Lu-ca 2 | Dễ |
-| 5 | Các đạo sĩ dâng những lễ vật nào? | Vàng, nhũ hương, một dược | Ma-thi-ơ 2 | Trung bình |
-| 6 | Vua nào tìm cách giết Hài Nhi Giê-xu? | Hê-rốt | Ma-thi-ơ 2 | Trung bình |
+| 5 | Các thầy bác sĩ ở đông phương dâng những lễ vật nào? | Vàng, nhũ hương, một dược | Ma-thi-ơ 2 | Trung bình |
+| 6 | Vua nào tìm cách giết con trẻ Giê-xu? | Hê-rốt | Ma-thi-ơ 2 | Trung bình |
 | 7 | Tên "Em-ma-nu-ên" có nghĩa là gì? | Đức Chúa Trời ở cùng chúng ta | Ma-thi-ơ 1 | Trung bình |
 | 8 | Tiên tri nào đã nói trước Đấng cai trị sẽ ra từ Bết-lê-hem? | Mi-chê | Mi-chê 5 | Khó |
 
