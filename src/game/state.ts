@@ -53,6 +53,7 @@ export function createInitialState(args: {
     phase: 'LOBBY',
     paused: false,
     pausedRemainingMs: null,
+    pausedAt: null,
     phaseDeadline: null,
     isLocked: false,
     settings: args.settings,

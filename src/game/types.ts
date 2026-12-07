@@ -202,6 +202,8 @@ export interface TurnState {
   question: PublicQuestion | null;
   isFinal: boolean;
   isBonus: boolean;
+  /** Room-wide quiz: every captain answers once for their team (GDD 6.5). */
+  isRoomQuiz: boolean;
   bonusRewardSteps: number;
   answerDurationSec: number;
   selectedAnswer: number | null;
@@ -223,6 +225,8 @@ export interface TurnState {
   roomEventId: string | null;
   roomEventAnswers: RoomEventAnswer[];
   eventMessage: string | null;
+  /** An extraTurn card was applied this turn: the same team plays next. */
+  extraTurnGranted: boolean;
 }
 
 export interface GameSettings {
@@ -242,6 +246,8 @@ export interface GameState {
   phase: GamePhase;
   paused: boolean;
   pausedRemainingMs: number | null;
+  /** When the current pause began; the whole-game time limit does not count paused time. */
+  pausedAt: number | null;
   phaseDeadline: number | null;
   isLocked: boolean;
   settings: GameSettings;
@@ -268,16 +274,18 @@ export interface EngineContext {
 export type GameAction =
   | { type: 'START_GAME' }
   | { type: 'BEGIN_TURN' }
-  | { type: 'CHOOSE_DIFFICULTY'; playerId?: string; difficulty: Difficulty }
+  // Player actions: playerId absent means the host acts for the team; turnNumber rejects stale phone commands.
+  | { type: 'CHOOSE_DIFFICULTY'; playerId?: string; turnNumber?: number; difficulty: Difficulty }
+  /** Starts the timed part of the phase: the answer timer in READ, the challenge timer in CHALLENGE. */
   | { type: 'BEGIN_ANSWER' }
-  | { type: 'SUBMIT_ANSWER'; playerId: string; choice: number; receivedAt?: number }
+  | { type: 'SUBMIT_ANSWER'; playerId?: string; turnNumber?: number; choice: number; receivedAt?: number }
   | { type: 'TIME_EXPIRED' }
   | { type: 'REVEAL' }
-  | { type: 'ROLL'; playerId?: string }
+  | { type: 'ROLL'; playerId?: string; turnNumber?: number }
+  /** Ends the move animation and resolves the tile landed on. */
   | { type: 'FINISH_MOVE' }
-  | { type: 'RESOLVE_TILE' }
   | { type: 'APPLY_CHANCE' }
-  | { type: 'SELECT_TARGET'; playerId?: string; targetTeamId: string }
+  | { type: 'SELECT_TARGET'; playerId?: string; turnNumber?: number; targetTeamId: string }
   | { type: 'JUDGE_CHALLENGE'; passed: boolean; customValue?: number }
   | { type: 'RESOLVE_ROOM_EVENT'; passed?: boolean }
   | { type: 'NEXT_TURN' }

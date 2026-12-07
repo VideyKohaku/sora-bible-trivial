@@ -28,9 +28,6 @@ describe('reduce (lobby)', () => {
     expect(b.stateVersion).toBe(s.stateVersion);
   });
 
-  it('refuses actions that are not implemented yet', () => {
-    expect(() => reduce(lobby(), { type: 'START_GAME' }, ctx)).toThrow(/Not implemented/);
-  });
 });
 
 describe('team profiles (GDD 8.3)', () => {
@@ -66,6 +63,6 @@ describe('team profiles (GDD 8.3)', () => {
     expect(() => reduce(s, { type: 'SET_TEAM_PROFILE', teamId: 'team-1', avatarKey: 'magi' }, ctx)).toThrow(/share an avatar/);
     expect(() => reduce(s, { type: 'SET_TEAM_PROFILE', teamId: 'team-1', avatarKey: 'nobody' }, ctx)).toThrow(/Unknown avatar/);
     expect(() => reduce(s, { type: 'SET_TEAM_PROFILE', teamId: 'team-1', name: '   ' }, ctx)).toThrow(/Team name/);
-    expect(() => reduce({ ...s, phase: 'TURN_START' }, { type: 'SET_TEAM_PROFILE', teamId: 'team-1', name: 'X' }, ctx)).toThrow(/lobby/);
+    expect(() => reduce({ ...s, phase: 'TURN_START' }, { type: 'SET_TEAM_PROFILE', teamId: 'team-1', name: 'X' }, ctx)).toThrow(/Not allowed in TURN_START/);
   });
 });
