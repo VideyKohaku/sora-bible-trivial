@@ -7,9 +7,13 @@ export interface Ranking {
 }
 
 export function computeRankings(teams: TeamState[]): Ranking[] {
-  const better = (a: TeamState, b: TeamState) =>
-    a.position !== b.position ? a.position > b.position : a.stars !== b.stars ? a.stars > b.stars : a.correctCount > b.correctCount;
+  const isAhead = (candidate: TeamState, other: TeamState) =>
+    candidate.position !== other.position
+      ? candidate.position > other.position
+      : candidate.stars !== other.stars
+        ? candidate.stars > other.stars
+        : candidate.correctCount > other.correctCount;
   return teams
-    .map((t) => ({ teamId: t.id, rank: 1 + teams.filter((o) => better(o, t)).length }))
-    .sort((a, b) => a.rank - b.rank);
+    .map((team) => ({ teamId: team.id, rank: 1 + teams.filter((other) => isAhead(other, team)).length }))
+    .sort((left, right) => left.rank - right.rank);
 }

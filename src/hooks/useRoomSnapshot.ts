@@ -5,7 +5,7 @@ import { RoomCommand } from '../transport/types';
 import { useLatest } from './useLatest';
 
 export interface RoomHandlers {
-  onCommand?: (cmd: RoomCommand) => void;
+  onCommand?: (command: RoomCommand) => void;
   onPlayersChange?: (players: PlayerState[]) => void;
   onPresenceChange?: (onlinePlayerIds: Set<string>) => void;
 }
@@ -37,7 +37,7 @@ export function useRoomSnapshot(
   const handlersRef = useLatest(handlers);
 
   const accept = useCallback((next: GameState) => {
-    setState((cur) => (cur && cur.roomId === next.roomId && next.stateVersion <= cur.stateVersion ? cur : next));
+    setState((current) => (current && current.roomId === next.roomId && next.stateVersion <= current.stateVersion ? current : next));
   }, []);
 
   const reload = useCallback(async () => {
@@ -78,15 +78,15 @@ export function useRoomSnapshot(
           onState: accept,
           // Only the host passes handlers; players/display must not ask for commands or the players table.
           ...(handlersRef.current && {
-            onCommand: (cmd: RoomCommand) => handlersRef.current?.current?.onCommand?.(cmd),
-            onPlayersChange: (p: PlayerState[]) => handlersRef.current?.current?.onPlayersChange?.(p),
+            onCommand: (command: RoomCommand) => handlersRef.current?.current?.onCommand?.(command),
+            onPlayersChange: (players: PlayerState[]) => handlersRef.current?.current?.onPlayersChange?.(players),
             onPresenceChange: (ids: Set<string>) => handlersRef.current?.current?.onPresenceChange?.(ids),
           }),
         });
       })
-      .catch((e: unknown) => {
+      .catch((error: unknown) => {
         if (cancelled) return;
-        setError(e instanceof Error ? e.message : String(e));
+        setError(error instanceof Error ? error.message : String(error));
         setStatus('error');
       });
 

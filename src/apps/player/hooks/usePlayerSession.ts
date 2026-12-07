@@ -54,7 +54,7 @@ export function usePlayerSession(routeCode: string) {
  */
 export function useKickWatch(state: GameState | null, session: PlayerSession | null, leave: () => void): void {
   const seen = useRef(false);
-  const present = Boolean(state && session && state.players.some((p) => p.id === session.playerId));
+  const present = Boolean(state && session && state.players.some((player) => player.id === session.playerId));
   const rejoined = useRef(session != null);
 
   useEffect(() => {

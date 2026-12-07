@@ -4,7 +4,7 @@ import { BoardLength, GamePack, Tile } from '../types';
 export function buildBoard(pack: GamePack, length: BoardLength): Tile[] {
   const defs = pack.boards[length];
   if (!defs) throw new Error(`Pack has no ${length}-tile board`);
-  return defs.map((d, index) => ({ ...d, index }));
+  return defs.map((tileDef, index) => ({ ...tileDef, index }));
 }
 
 /** Index of the gate tile (N-2): teams never pass it except by winning. */

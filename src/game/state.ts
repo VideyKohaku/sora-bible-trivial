@@ -21,16 +21,16 @@ export function createInitialState(args: {
   teamCount: number;
   teams?: Array<{ name: string; avatarKey: string }>;
 }): GameState {
-  const teams: TeamState[] = args.pack.teamPresets.slice(0, args.teamCount).map((p, i) => {
+  const teams: TeamState[] = args.pack.teamPresets.slice(0, args.teamCount).map((preset, i) => {
     const custom = args.teams?.[i];
-    const key = custom?.avatarKey ?? p.tokenKey;
+    const key = custom?.avatarKey ?? preset.tokenKey;
     return {
       id: `team-${i + 1}`,
-      name: custom ? cleanTeamName(custom.name) : p.name,
+      name: custom ? cleanTeamName(custom.name) : preset.name,
       color: (i + 1) as TeamNumber,
       tokenKey: key,
       avatar: avatarSrc(args.pack, key),
-      slogan: p.slogan ?? '',
+      slogan: preset.slogan ?? '',
       turnOrder: i,
       position: 0,
       stars: 0,

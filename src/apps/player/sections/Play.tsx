@@ -40,15 +40,15 @@ export function Play() {
         if (!(isMyTurn && isCaptain)) return <p className="text-heading">{other} đang chọn độ khó</p>;
         return (
           <div className="grid gap-2">
-            {(['easy', 'medium', 'hard'] as Difficulty[]).map((d) => (
-              <Button key={d} size="lg" block disabled={sent} onClick={() => send('choose_difficulty', { difficulty: d })}>
-                {DIFFICULTY_LABEL[d]}
+            {(['easy', 'medium', 'hard'] as Difficulty[]).map((difficulty) => (
+              <Button key={difficulty} size="lg" block disabled={sent} onClick={() => send('choose_difficulty', { difficulty })}>
+                {DIFFICULTY_LABEL[difficulty]}
               </Button>
             ))}
           </div>
         );
       case 'ANSWER': {
-        const mine = turn.isRoomQuiz ? isCaptain && !turn.roomEventAnswers.some((a) => a.teamId === myTeam?.id) : isMyTurn && isCaptain;
+        const mine = turn.isRoomQuiz ? isCaptain && !turn.roomEventAnswers.some((answer) => answer.teamId === myTeam?.id) : isMyTurn && isCaptain;
         if (!mine) return <p className="text-heading">{turn.isRoomQuiz ? 'Đã gửi đáp án, chờ kết quả' : `${other} đang suy nghĩ`}</p>;
         if (sent) return <p className="text-heading">Đã gửi đáp án, chờ kết quả</p>;
         const options = state.settings.showOptionsOnPhone ? turn.question?.options : undefined;
@@ -56,8 +56,8 @@ export function Play() {
           <div>
             <p className="mt-0 text-label">Bàn với đoàn rồi chọn một đáp án.</p>
             <div className="grid grid-cols-2 gap-2">
-              {LETTERS.map((l, i) => (
-                <AnswerButton key={l} letter={l} state={picked === i ? 'selected' : 'idle'} onClick={() => setPick({ key: stepKey, choice: i })}>
+              {LETTERS.map((letter, i) => (
+                <AnswerButton key={letter} letter={letter} state={picked === i ? 'selected' : 'idle'} onClick={() => setPick({ key: stepKey, choice: i })}>
                   {options?.[i]}
                 </AnswerButton>
               ))}
@@ -71,7 +71,7 @@ export function Play() {
       case 'REVEAL': {
         if (turn.correctAnswerIndex == null) return <p className="text-heading">Chờ công bố đáp án</p>;
         if (turn.isRoomQuiz) {
-          const mine = turn.roomEventAnswers.find((a) => a.teamId === myTeam?.id);
+          const mine = turn.roomEventAnswers.find((answer) => answer.teamId === myTeam?.id);
           return <p className="text-heading">{mine ? (mine.choice === turn.correctAnswerIndex ? 'Đoàn mình đúng!' : 'Đoàn mình sai') : 'Đoàn mình không trả lời'}</p>;
         }
         return <p className="text-heading">{`${other} trả lời ${turn.isCorrect ? 'đúng!' : 'sai'}`}</p>;
@@ -101,7 +101,7 @@ export function Play() {
           );
         return lookUp;
       case 'GAME_OVER': {
-        const rank = computeRankings(state.teams).find((r) => r.teamId === myTeam?.id)?.rank;
+        const rank = computeRankings(state.teams).find((ranking) => ranking.teamId === myTeam?.id)?.rank;
         return <p className="text-heading">{state.winnerTeamId === myTeam?.id ? 'Đoàn mình về đích!' : `Đoàn mình hạng ${rank ?? '?'}`}</p>;
       }
       default:

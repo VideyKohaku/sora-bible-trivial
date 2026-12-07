@@ -4,7 +4,7 @@ import { transport } from '../../../transport';
 import { Button, Panel, TeamToken, TextField } from '../../../ui';
 
 /** PhoneJoin: room code + name, then pick a team. Form state stays local (system design 5.3). */
-export function Join({ initialCode, join }: { initialCode: string; join: (a: { code: string; roomId: string; teamId: string; name: string }) => Promise<void> }) {
+export function Join({ initialCode, join }: { initialCode: string; join: (args: { code: string; roomId: string; teamId: string; name: string }) => Promise<void> }) {
   const [code, setCode] = useState(initialCode);
   const [name, setName] = useState('');
   const [room, setRoom] = useState<{ id: string; code: string; teams: TeamState[] } | null>(null);
@@ -16,8 +16,8 @@ export function Join({ initialCode, join }: { initialCode: string; join: (a: { c
     setError(null);
     try {
       await task();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
       setBusy(false);
     }
@@ -47,16 +47,16 @@ export function Join({ initialCode, join }: { initialCode: string; join: (a: { c
       ) : (
         <Panel title="Chọn đoàn" icon="users">
           <div className="grid gap-1">
-            {room.teams.map((t) => (
+            {room.teams.map((team) => (
               <button
-                key={t.id}
+                key={team.id}
                 type="button"
                 disabled={busy}
-                onClick={() => void pickTeam(t.id)}
+                onClick={() => void pickTeam(team.id)}
                 className="frame press focus-ring m-[2px_2px_6px] flex cursor-pointer items-center gap-3 border-0 bg-paper-200 p-2 text-left text-body-lg font-semibold text-ink"
               >
-                <TeamToken team={t.color} name={t.name} avatar={t.avatar} />
-                {t.name}
+                <TeamToken team={team.color} name={team.name} avatar={team.avatar} />
+                {team.name}
               </button>
             ))}
           </div>

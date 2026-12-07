@@ -12,7 +12,7 @@ export interface PackDropProps {
 
 export function PackDrop({ state = 'empty', fileName, title, message, accept = '.json,.csv', onFile }: PackDropProps) {
   const heading = state === 'ready' ? fileName : title ?? 'Thả file pack vào đây';
-  const sub = message ?? (state === 'ready' ? 'Sẵn sàng' : 'JSON hoặc CSV theo mẫu · hoặc bấm để chọn file');
+  const subtitle = message ?? (state === 'ready' ? 'Sẵn sàng' : 'JSON hoặc CSV theo mẫu · hoặc bấm để chọn file');
   return (
     <label
       className={cx(
@@ -28,7 +28,7 @@ export function PackDrop({ state = 'empty', fileName, title, message, accept = '
         className={state === 'ready' ? 'text-grass-ink' : state === 'error' ? 'text-berry-ink' : undefined}
       />
       <span className="text-[16px] leading-6 font-bold">{heading}</span>
-      <span className="text-caption text-ink-muted">{sub}</span>
+      <span className="text-caption text-ink-muted">{subtitle}</span>
     </label>
   );
 }

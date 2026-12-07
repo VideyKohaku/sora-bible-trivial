@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
-const HostApp = lazy(() => import('./apps/host/HostApp').then((m) => ({ default: m.HostApp })));
-const PlayerApp = lazy(() => import('./apps/player/PlayerApp').then((m) => ({ default: m.PlayerApp })));
-const DisplayView = lazy(() => import('./apps/display/DisplayView').then((m) => ({ default: m.DisplayView })));
+const HostApp = lazy(() => import('./apps/host/HostApp').then((module) => ({ default: module.HostApp })));
+const PlayerApp = lazy(() => import('./apps/player/PlayerApp').then((module) => ({ default: module.PlayerApp })));
+const DisplayView = lazy(() => import('./apps/display/DisplayView').then((module) => ({ default: module.DisplayView })));
 
 type Route =
   | { mode: 'host'; code: string | null }
@@ -12,10 +12,10 @@ type Route =
 /** Hash routes (system design 6): '' | #host=CODE | #display=CODE&k=KEY | #player[=CODE]. */
 export function parseHash(hash: string): Route {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
-  const up = (v: string | null) => (v ?? '').trim().toUpperCase();
-  if (params.has('display')) return { mode: 'display', code: up(params.get('display')), key: params.get('k') };
-  if (params.has('player')) return { mode: 'player', code: up(params.get('player')) };
-  if (params.has('host')) return { mode: 'host', code: up(params.get('host')) || null };
+  const normalizeCode = (value: string | null) => (value ?? '').trim().toUpperCase();
+  if (params.has('display')) return { mode: 'display', code: normalizeCode(params.get('display')), key: params.get('k') };
+  if (params.has('player')) return { mode: 'player', code: normalizeCode(params.get('player')) };
+  if (params.has('host')) return { mode: 'host', code: normalizeCode(params.get('host')) || null };
   return { mode: 'host', code: null };
 }
 

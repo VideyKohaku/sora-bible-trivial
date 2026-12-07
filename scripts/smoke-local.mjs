@@ -12,7 +12,7 @@ const STEP_MS = Number(process.env.SMOKE_STEP_MS ?? 1200);
 const STALL_MS = 60_000;
 const EDGE = process.env.EDGE_PATH ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const base = `http://localhost:${VITE_PORT}`;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const t0 = Date.now();
 
 let lastStep = Date.now();
@@ -51,8 +51,8 @@ setInterval(() => {
 }, 5000).unref();
 
 await new Promise((resolve, reject) => {
-  vite.stdout.on('data', (d) => String(d).includes('ready in') && resolve());
-  vite.on('exit', (c) => reject(new Error(`vite exited ${c}`)));
+  vite.stdout.on('data', (chunk) => String(chunk).includes('ready in') && resolve());
+  vite.on('exit', (exitCode) => reject(new Error(`vite exited ${exitCode}`)));
 });
 log(`vite ready on ${base}`);
 
@@ -63,26 +63,26 @@ edge = spawn(EDGE, [
   '--lang=vi', '--disable-features=Translate,msTranslate,msEdgeTranslate',
   '--no-first-run', '--no-default-browser-check', '--window-size=1400,950', 'about:blank',
 ], { stdio: 'ignore' });
-for (let i = 0; ; i++) {
-  try { await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`); break; } catch { if (i > 40) await fail('Edge did not open CDP'); await sleep(250); }
+for (let attempt = 0; ; attempt++) {
+  try { await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`); break; } catch { if (attempt > 40) await fail('Edge did not open CDP'); await sleep(250); }
 }
 log('edge window open');
 
 // --- CDP tab helper --------------------------------------------------------------------------
 async function openTab(name, url) {
-  const t = await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' })).json();
-  const ws = new WebSocket(t.webSocketDebuggerUrl);
-  await new Promise((r) => (ws.onopen = r));
+  const target = await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' })).json();
+  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve) => (socket.onopen = resolve));
   let id = 0;
   const pending = new Map();
   const errors = [];
-  ws.onmessage = (ev) => {
-    const m = JSON.parse(ev.data);
-    if (m.id && pending.has(m.id)) pending.get(m.id)(m);
-    if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
-    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+  socket.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    if (message.id && pending.has(message.id)) pending.get(message.id)(message);
+    if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
+    if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') errors.push(message.params.args.map((arg) => arg.value ?? arg.description).join(' '));
   };
-  const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+  const send = (method, params = {}) => new Promise((resolve) => { const requestId = ++id; pending.set(requestId, resolve); socket.send(JSON.stringify({ id: requestId, method, params })); });
   await send('Runtime.enable');
   const evaluate = async (expr) => (await send('Runtime.evaluate', { expression: `${HELPERS};${expr}`, awaitPromise: true, returnByValue: true })).result?.result?.value;
   const focus = () => send('Page.bringToFront');
@@ -93,13 +93,13 @@ async function openTab(name, url) {
 
 // Defined fresh on each evaluate, so a page reload never loses them.
 const HELPERS = `
-var __btns = () => [...document.querySelectorAll('button')].filter((x) => !x.disabled);
-var __match = (re) => __btns().find((x) => new RegExp(re).test(x.textContent.normalize('NFC').trim()));
-var __click = (re) => { const b = __match(re); if (b) b.click(); return Boolean(b); };
-var __has = (re) => Boolean(__match(re));
+var __buttons = () => [...document.querySelectorAll('button')].filter((button) => !button.disabled);
+var __match = (pattern) => __buttons().find((button) => new RegExp(pattern).test(button.textContent.normalize('NFC').trim()));
+var __click = (pattern) => { const button = __match(pattern); if (button) button.click(); return Boolean(button); };
+var __has = (pattern) => Boolean(__match(pattern));
 var __set = (label, value) => {
-  const l = [...document.querySelectorAll('label')].find((x) => x.textContent.includes(label));
-  const input = l?.querySelector('input') ?? document.getElementById(l?.htmlFor);
+  const labelElement = [...document.querySelectorAll('label')].find((element) => element.textContent.includes(label));
+  const input = labelElement?.querySelector('input') ?? document.getElementById(labelElement?.htmlFor);
   if (!input) return false;
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -110,7 +110,7 @@ var __room = (code) => JSON.parse(localStorage.getItem('tqbr_room_' + code) ?? '
 `;
 
 const waitFor = async (tab, expr, what, ms = 15000) => {
-  for (let t = 0; t < ms; t += 250) {
+  for (let waited = 0; waited < ms; waited += 250) {
     if (await tab.evaluate(expr)) return;
     await sleep(250);
   }
@@ -125,7 +125,7 @@ await host.evaluate(`__click('Tạo phòng')`);
 await waitFor(host, `location.hash.startsWith('#host=')`, 'room created');
 const code = (await host.evaluate(`location.hash`)).split('=')[1];
 log(`room created: ${code}`);
-const phase = () => host.evaluate(`__room(${JSON.stringify(code)})?.gameState`);
+const readGameState = () => host.evaluate(`__room(${JSON.stringify(code)})?.gameState`);
 
 const phone = await openTab('phone', `${base}/#player=${code}`);
 await waitFor(phone, `document.querySelectorAll('input').length > 0`, 'phone join form');
@@ -135,7 +135,7 @@ await waitFor(phone, `__has('^Tiếp$')`, 'phone "Tiếp" button');
 await phone.evaluate(`__click('^Tiếp$')`);
 await waitFor(phone, `__has('Đoàn')`, 'phone team list');
 await sleep(STEP_MS);
-const myTeam = await phone.evaluate(`(() => { const b = __match('Đoàn'); b.click(); return b.textContent.trim(); })()`);
+const myTeam = await phone.evaluate(`(() => { const button = __match('Đoàn'); button.click(); return button.textContent.trim(); })()`);
 log(`phone joined: ${myTeam}`);
 await waitFor(phone, `__text().includes('Rời phòng') || __text().includes('chờ')`, 'phone lobby');
 
@@ -144,13 +144,13 @@ await host.focus();
 await waitFor(host, `__text().includes('An')`, 'host sees player An');
 await sleep(STEP_MS);
 
-// Start: click, then confirm the room really left LOBBY (the old script never checked this).
+// A click alone proves nothing: confirm the room really left LOBBY.
 for (let attempt = 1; ; attempt++) {
   const clicked = await host.evaluate(`__click('Bắt đầu')`);
   await sleep(1500);
-  const gs = await phase();
-  if (gs && gs.phase !== 'LOBBY') { log(`game started (phase ${gs.phase})`); break; }
-  log(`start attempt ${attempt}: button ${clicked ? 'clicked' : 'NOT found'}, phase still ${gs?.phase}`);
+  const gameState = await readGameState();
+  if (gameState && gameState.phase !== 'LOBBY') { log(`game started (phase ${gameState.phase})`); break; }
+  log(`start attempt ${attempt}: button ${clicked ? 'clicked' : 'NOT found'}, phase still ${gameState?.phase}`);
   if (attempt >= 3) await fail('game did not leave LOBBY after clicking "Bắt đầu"');
 }
 
@@ -160,13 +160,12 @@ let seen = '';
 let lastCalled = false;
 for (let loop = 0; loop < 2000; loop++) {
   await sleep(STEP_MS);
-  const gs = await phase();
-  const key = `${gs?.phase} turn ${gs?.turn?.turnNumber ?? '-'}`;
+  const gameState = await readGameState();
+  const key = `${gameState?.phase} turn ${gameState?.turn?.turnNumber ?? '-'}`;
   if (key !== seen) { seen = key; log(`phase: ${key}`); }
-  if (gs?.phase === 'GAME_OVER') break;
+  if (gameState?.phase === 'GAME_OVER') break;
 
   const phoneText = await phone.evaluate(`__text()`);
-  // Phone acts when its buttons are there.
   if (await phone.evaluate(`__has('^Vừa$')`)) {
     await phone.focus();
     await phone.evaluate(`__click('^Vừa$')`);
@@ -175,7 +174,7 @@ for (let loop = 0; loop < 2000; loop++) {
   }
   if ((await phone.evaluate(`__has('Chốt')`)) || phoneText.includes('Bàn với đoàn')) {
     await phone.focus();
-    await phone.evaluate(`[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'B')?.click()`);
+    await phone.evaluate(`[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'B')?.click()`);
     await sleep(300);
     if (await phone.evaluate(`__click('Chốt')`)) { acted.add('answer'); log('phone: answered B'); }
     continue;
@@ -195,12 +194,12 @@ for (let loop = 0; loop < 2000; loop++) {
   // Host covers everything else, standing in for teams without players.
   const phoneTurn = phoneText.includes('Lượt của đoàn mình');
   const order = ['Công bố', 'Lượt kế', 'Áp dụng thẻ', '^Đạt', 'Hoàn thành', 'Mở câu hỏi toàn phòng', 'Mở trả lời', 'Chọn thay: Dễ', 'Nhập thay: B', 'Dẫn lối thay', 'Đổi với'];
-  for (const re of order) {
-    if (phoneTurn && /thay/.test(re)) continue;
-    if (await host.evaluate(`__has(${JSON.stringify(re)})`)) {
+  for (const pattern of order) {
+    if (phoneTurn && /thay/.test(pattern)) continue;
+    if (await host.evaluate(`__has(${JSON.stringify(pattern)})`)) {
       await host.focus();
-      await host.evaluate(`__click(${JSON.stringify(re)})`);
-      log(`host: ${re.replace('^', '')}`);
+      await host.evaluate(`__click(${JSON.stringify(pattern)})`);
+      log(`host: ${pattern.replace('^', '')}`);
       break;
     }
   }
@@ -211,8 +210,8 @@ for (let loop = 0; loop < 2000; loop++) {
   }
 }
 
-const gs = await phase();
-if (gs?.phase !== 'GAME_OVER') await fail(`game did not reach GAME_OVER (phase ${gs?.phase})`);
+const gameState = await readGameState();
+if (gameState?.phase !== 'GAME_OVER') await fail(`game did not reach GAME_OVER (phase ${gameState?.phase})`);
 log(`✓ GAME_OVER reached; phone acted in: ${[...acted].join(', ') || 'nothing'}`);
 for (const [name, tab] of Object.entries(tabs)) console.log(`  ${name} errors:`, tab.errors.length ? tab.errors.slice(0, 5) : 'none');
 console.log('Window stays open 20s so you can look, then everything closes.');

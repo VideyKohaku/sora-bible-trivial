@@ -18,32 +18,32 @@ export function validateQuestionBank(raw: unknown): QuestionValidationResult {
   const questions: Question[] = [];
   const seenIds = new Set<string>();
 
-  raw.forEach((item, idx) => {
-    const prefix = `Câu #${idx + 1}`;
+  raw.forEach((item, index) => {
+    const prefix = `Câu #${index + 1}`;
     if (!item || typeof item !== 'object') {
       errors.push(`${prefix}: không phải object hợp lệ.`);
       return;
     }
-    const q = item as Record<string, unknown>;
-    const id = typeof q.id === 'string' && q.id.trim() ? q.id.trim() : `upload-${idx + 1}`;
+    const raw = item as Record<string, unknown>;
+    const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `upload-${index + 1}`;
     if (seenIds.has(id)) {
       errors.push(`${prefix}: trùng id "${id}".`);
     }
     seenIds.add(id);
 
-    if (typeof q.prompt !== 'string' || !q.prompt.trim()) {
+    if (typeof raw.prompt !== 'string' || !raw.prompt.trim()) {
       errors.push(`${prefix}: thiếu "prompt" (nội dung câu hỏi).`);
     }
-    if (!Array.isArray(q.options) || q.options.length !== 4 || q.options.some((o) => typeof o !== 'string' || !o.trim())) {
+    if (!Array.isArray(raw.options) || raw.options.length !== 4 || raw.options.some((option) => typeof option !== 'string' || !option.trim())) {
       errors.push(`${prefix}: "options" phải là mảng đúng 4 đáp án chữ.`);
     }
-    if (typeof q.answer !== 'number' || !Number.isInteger(q.answer) || q.answer < 0 || q.answer > 3) {
+    if (typeof raw.answer !== 'number' || !Number.isInteger(raw.answer) || raw.answer < 0 || raw.answer > 3) {
       errors.push(`${prefix}: "answer" phải là số nguyên 0..3.`);
     }
-    if (q.difficulty !== 'easy' && q.difficulty !== 'medium' && q.difficulty !== 'hard') {
+    if (raw.difficulty !== 'easy' && raw.difficulty !== 'medium' && raw.difficulty !== 'hard') {
       errors.push(`${prefix}: "difficulty" phải là "easy", "medium", hoặc "hard".`);
     }
-    if (typeof q.source !== 'string' || !q.source.trim()) {
+    if (typeof raw.source !== 'string' || !raw.source.trim()) {
       errors.push(`${prefix}: thiếu "source" (nguồn Kinh Thánh / tài liệu).`);
     }
 
@@ -51,21 +51,21 @@ export function validateQuestionBank(raw: unknown): QuestionValidationResult {
       questions.push({
         id,
         type: 'multiple_choice',
-        prompt: String(q.prompt).trim(),
+        prompt: String(raw.prompt).trim(),
         options: [
-          String((q.options as string[])[0]).trim(),
-          String((q.options as string[])[1]).trim(),
-          String((q.options as string[])[2]).trim(),
-          String((q.options as string[])[3]).trim(),
+          String((raw.options as string[])[0]).trim(),
+          String((raw.options as string[])[1]).trim(),
+          String((raw.options as string[])[2]).trim(),
+          String((raw.options as string[])[3]).trim(),
         ],
-        answer: q.answer as number,
-        difficulty: q.difficulty as Question['difficulty'],
-        points: typeof q.points === 'number' && q.points >= 0 ? q.points : undefined,
-        timeLimitSec: typeof q.timeLimitSec === 'number' && q.timeLimitSec >= 5 ? q.timeLimitSec : undefined,
-        source: String(q.source).trim(),
-        explanation: typeof q.explanation === 'string' ? q.explanation.trim() : undefined,
-        tags: Array.isArray(q.tags) ? q.tags.filter((t): t is string => typeof t === 'string') : undefined,
-        isFinal: Boolean(q.isFinal),
+        answer: raw.answer as number,
+        difficulty: raw.difficulty as Question['difficulty'],
+        points: typeof raw.points === 'number' && raw.points >= 0 ? raw.points : undefined,
+        timeLimitSec: typeof raw.timeLimitSec === 'number' && raw.timeLimitSec >= 5 ? raw.timeLimitSec : undefined,
+        source: String(raw.source).trim(),
+        explanation: typeof raw.explanation === 'string' ? raw.explanation.trim() : undefined,
+        tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === 'string') : undefined,
+        isFinal: Boolean(raw.isFinal),
       });
     }
   });

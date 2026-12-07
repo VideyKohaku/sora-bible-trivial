@@ -7,19 +7,19 @@ import { RoomCommand } from '../../../transport/types';
 import { HostDispatch } from './useHostController';
 
 /** Phone command → engine action. The engine checks phase, turn number, role and deadline. */
-export function commandToAction(cmd: RoomCommand): GameAction | null {
-  const base = { playerId: cmd.player_id, turnNumber: cmd.turn_number };
-  const p = cmd.payload;
-  switch (cmd.kind) {
+export function commandToAction(command: RoomCommand): GameAction | null {
+  const base = { playerId: command.player_id, turnNumber: command.turn_number };
+  const payload = command.payload;
+  switch (command.kind) {
     case 'choose_difficulty':
-      return { type: 'CHOOSE_DIFFICULTY', ...base, difficulty: p.difficulty as 'easy' | 'medium' | 'hard' };
+      return { type: 'CHOOSE_DIFFICULTY', ...base, difficulty: payload.difficulty as 'easy' | 'medium' | 'hard' };
     case 'submit_answer':
       // created_at is the arrival time the 500ms grace is measured against (system design 14.2).
-      return { type: 'SUBMIT_ANSWER', ...base, choice: Number(p.choice), receivedAt: Date.parse(cmd.created_at) };
+      return { type: 'SUBMIT_ANSWER', ...base, choice: Number(payload.choice), receivedAt: Date.parse(command.created_at) };
     case 'request_roll':
       return { type: 'ROLL', ...base };
     case 'select_target':
-      return { type: 'SELECT_TARGET', ...base, targetTeamId: String(p.targetTeamId) };
+      return { type: 'SELECT_TARGET', ...base, targetTeamId: String(payload.targetTeamId) };
     default:
       return null;
   }
@@ -34,24 +34,24 @@ export function useCommandInbox(handlers: RefObject<RoomHandlers>, state: GameSt
   const seen = useRef(new Set<string>());
 
   const sync = () => {
-    const cur = stateRef.current;
-    if (!cur || !roster.current) return;
-    const byId = new Map(cur.players.map((p) => [p.id, p]));
-    const next = roster.current.map((p) => ({
-      ...p,
+    const current = stateRef.current;
+    if (!current || !roster.current) return;
+    const byId = new Map(current.players.map((player) => [player.id, player]));
+    const next = roster.current.map((player) => ({
+      ...player,
       // Role is assigned by the engine; the players table only knows the default.
-      role: byId.get(p.id)?.role ?? p.role,
-      isOnline: online.current ? online.current.has(p.id) : p.isOnline,
+      role: byId.get(player.id)?.role ?? player.role,
+      isOnline: online.current ? online.current.has(player.id) : player.isOnline,
     }));
-    if (JSON.stringify(next) !== JSON.stringify(cur.players)) void dispatch({ type: 'SYNC_PLAYERS', players: next }, { automatic: true });
+    if (JSON.stringify(next) !== JSON.stringify(current.players)) void dispatch({ type: 'SYNC_PLAYERS', players: next }, { automatic: true });
   };
 
-  const take = (cmd: RoomCommand) => {
-    if (cmd.status !== 'pending' || seen.current.has(cmd.id)) return;
-    seen.current.add(cmd.id);
+  const take = (command: RoomCommand) => {
+    if (command.status !== 'pending' || seen.current.has(command.id)) return;
+    seen.current.add(command.id);
     // The commands table only accepts the four known kinds, so there is always an action.
-    const action = commandToAction(cmd);
-    if (action) void dispatch(action, { processedCommandIds: [cmd.id] });
+    const action = commandToAction(command);
+    if (action) void dispatch(action, { processedCommandIds: [command.id] });
   };
 
   handlers.current = {

@@ -5,9 +5,9 @@ import { validatePack } from '../validators/pack';
 import { CHRISTMAS_PACK } from './christmas';
 
 const count = (length: BoardLength) => {
-  const c: Record<string, number> = {};
-  for (const t of buildBoard(CHRISTMAS_PACK, length)) c[t.type] = (c[t.type] ?? 0) + 1;
-  return c;
+  const counts: Record<string, number> = {};
+  for (const tile of buildBoard(CHRISTMAS_PACK, length)) counts[tile.type] = (counts[tile.type] ?? 0) + 1;
+  return counts;
 };
 
 describe('Christmas pack', () => {
@@ -27,11 +27,11 @@ describe('Christmas pack', () => {
   it('splits each board into 4 equal zones and never puts two challenges or room tiles side by side', () => {
     for (const length of [36, 48, 60] as const) {
       const tiles = buildBoard(CHRISTMAS_PACK, length);
-      for (const z of CHRISTMAS_PACK.zones) expect(tiles.filter((t) => t.zone === z.id)).toHaveLength(length / 4);
-      tiles.forEach((t, i) => {
-        if (i > 0 && (t.type === 'challenge' || t.type === 'room')) expect(tiles[i - 1].type).not.toBe(t.type);
+      for (const zone of CHRISTMAS_PACK.zones) expect(tiles.filter((tile) => tile.zone === zone.id)).toHaveLength(length / 4);
+      tiles.forEach((tile, i) => {
+        if (i > 0 && (tile.type === 'challenge' || tile.type === 'room')) expect(tiles[i - 1].type).not.toBe(tile.type);
       });
-      expect(tiles.map((t) => t.index)).toEqual(tiles.map((_, i) => i));
+      expect(tiles.map((tile) => tile.index)).toEqual(tiles.map((_, i) => i));
     }
   });
 

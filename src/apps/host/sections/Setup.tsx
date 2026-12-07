@@ -9,40 +9,40 @@ import { HostSession } from '../hooks/useHostSession';
 import { TeamProfile, TeamProfileEditor } from './TeamProfileEditor';
 
 const PACK = CHRISTMAS_PACK;
-const avatarOf = (key: string) => PACK.avatarLibrary.find((a) => a.key === key)?.src;
+const avatarOf = (key: string) => PACK.avatarLibrary.find((avatar) => avatar.key === key)?.src;
 
 /** Slots that come into view keep their preset unless an earlier team took that avatar; then they get the first free one. */
 function freeDuplicates(profiles: TeamProfile[], count: number): TeamProfile[] {
-  const visible = new Set(profiles.slice(0, count).map((p) => p.avatarKey));
+  const visible = new Set(profiles.slice(0, count).map((profile) => profile.avatarKey));
   const seen = new Set<string>();
-  return profiles.map((p, i) => {
-    if (i >= count) return p;
-    if (!seen.has(p.avatarKey)) {
-      seen.add(p.avatarKey);
-      return p;
+  return profiles.map((profile, i) => {
+    if (i >= count) return profile;
+    if (!seen.has(profile.avatarKey)) {
+      seen.add(profile.avatarKey);
+      return profile;
     }
     // The library (26) is far larger than MAX_TEAMS, so a free avatar always exists.
-    const free = PACK.avatarLibrary.find((a) => !visible.has(a.key))!.key;
+    const free = PACK.avatarLibrary.find((avatar) => !visible.has(avatar.key))!.key;
     visible.add(free);
     seen.add(free);
-    return { ...p, avatarKey: free };
+    return { ...profile, avatarKey: free };
   });
 }
 
 const TEAM_COUNTS = Array.from({ length: MAX_TEAMS - MIN_TEAMS + 1 }, (_, i) => MIN_TEAMS + i);
 
-function Choice<T extends string | number>({ value, options, onChange, label }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void; label: string }) {
+function Choice<T extends string | number>({ value, options, onChange, label }: { value: T; options: Array<[T, string]>; onChange: (value: T) => void; label: string }) {
   return (
     <fieldset className="m-0 mb-4 border-0 p-0">
       <legend className="mb-2 text-label">{label}</legend>
       <div className="flex flex-wrap gap-1">
-        {options.map(([v, text]) => (
+        {options.map(([optionValue, text]) => (
           <button
-            key={String(v)}
+            key={String(optionValue)}
             type="button"
-            aria-pressed={v === value}
-            onClick={() => onChange(v)}
-            className={cx('frame press focus-ring m-[2px_2px_6px] h-10 cursor-pointer border-0 px-4 text-label', v === value ? 'bg-sky text-on-sky' : 'bg-paper-200 text-ink')}
+            aria-pressed={optionValue === value}
+            onClick={() => onChange(optionValue)}
+            className={cx('frame press focus-ring m-[2px_2px_6px] h-10 cursor-pointer border-0 px-4 text-label', optionValue === value ? 'bg-sky text-on-sky' : 'bg-paper-200 text-ink')}
           >
             {text}
           </button>
@@ -57,16 +57,16 @@ export function Setup({ session }: { session: HostSession }) {
   const [teamCount, setTeamCount] = useState(4);
   const [boardLength, setBoardLength] = useState<BoardLength>(suggestedSetup(4).boardLength);
   const [diceType, setDiceType] = useState<DiceType>('d6');
-  const [profiles, setProfiles] = useState<TeamProfile[]>(() => PACK.teamPresets.map((p) => ({ name: p.name, avatarKey: p.tokenKey })));
+  const [profiles, setProfiles] = useState<TeamProfile[]>(() => PACK.teamPresets.map((preset) => ({ name: preset.name, avatarKey: preset.tokenKey })));
   const [editing, setEditing] = useState<number | null>(null);
   const shown = profiles.slice(0, teamCount);
-  const namesOk = shown.every((p) => p.name.trim());
+  const namesOk = shown.every((profile) => profile.name.trim());
 
-  const pickTeams = (n: number) => {
-    setTeamCount(n);
-    setProfiles((cur) => freeDuplicates(cur, n));
-    if (editing != null && editing >= n) setEditing(null);
-    setBoardLength(suggestedSetup(n).boardLength);
+  const pickTeams = (count: number) => {
+    setTeamCount(count);
+    setProfiles((current) => freeDuplicates(current, count));
+    if (editing != null && editing >= count) setEditing(null);
+    setBoardLength(suggestedSetup(count).boardLength);
   };
 
   const create = () => {
@@ -78,28 +78,28 @@ export function Setup({ session }: { session: HostSession }) {
     <main className="mx-auto max-w-xl p-6">
       <h1 className="text-title">Tạo phòng mới</h1>
       <Panel title="Thiết lập ván" icon="flag">
-        <Choice label="Số đoàn" value={teamCount} onChange={pickTeams} options={TEAM_COUNTS.map((n) => [n, String(n)])} />
+        <Choice label="Số đoàn" value={teamCount} onChange={pickTeams} options={TEAM_COUNTS.map((count) => [count, String(count)])} />
         <div className="mb-4 grid gap-2">
-          {shown.map((p, i) => (
+          {shown.map((profile, i) => (
             <div key={i} className="frame bg-paper-100 p-2 [--drop:0px]">
               <div className="flex items-center gap-3">
-                <TeamToken team={(i + 1) as TeamNumber} avatar={avatarOf(p.avatarKey)} name={p.name} />
-                <span className={cx('flex-1 text-body font-semibold', !p.name.trim() && 'text-berry-ink')}>{p.name.trim() || 'Chưa có tên'}</span>
+                <TeamToken team={(i + 1) as TeamNumber} avatar={avatarOf(profile.avatarKey)} name={profile.name} />
+                <span className={cx('flex-1 text-body font-semibold', !profile.name.trim() && 'text-berry-ink')}>{profile.name.trim() || 'Chưa có tên'}</span>
                 <Button onClick={() => setEditing(editing === i ? null : i)}>{editing === i ? 'Xong' : 'Sửa'}</Button>
               </div>
               {editing === i ? (
                 <TeamProfileEditor
                   team={(i + 1) as TeamNumber}
-                  value={p}
+                  value={profile}
                   library={PACK.avatarLibrary}
-                  taken={new Set(shown.filter((_, j) => j !== i).map((q) => q.avatarKey))}
-                  onChange={(next) => setProfiles((cur) => cur.map((q, j) => (j === i ? next : q)))}
+                  taken={new Set(shown.filter((_, j) => j !== i).map((other) => other.avatarKey))}
+                  onChange={(next) => setProfiles((current) => current.map((candidate, j) => (j === i ? next : candidate)))}
                 />
               ) : null}
             </div>
           ))}
         </div>
-        <Choice label="Đường đi" value={boardLength} onChange={setBoardLength} options={BOARD_LENGTHS.map((n) => [n, `${n} ô`])} />
+        <Choice label="Đường đi" value={boardLength} onChange={setBoardLength} options={BOARD_LENGTHS.map((length) => [length, `${length} ô`])} />
         <Choice label="Ngôi sao dẫn lối" value={diceType} onChange={setDiceType} options={[['d6', '6 sao'], ['d4', '4 sao']]} />
         {session.error ? <p className="text-label text-berry-ink">{session.error}</p> : null}
         <Button variant="primary" size="lg" icon="star" block disabled={session.busy || !namesOk} onClick={create}>

@@ -26,24 +26,24 @@ export function TeamProfileEditor({
       <TextField label="Tên đoàn" value={value.name} maxLength={TEAM_NAME_MAX} onChange={(e) => onChange({ ...value, name: e.target.value })} />
       <div className="mb-1 text-label">Nhân vật</div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1">
-        {library.map((a) => {
-          const selected = a.key === value.avatarKey;
-          const used = !selected && taken.has(a.key);
+        {library.map((avatar) => {
+          const selected = avatar.key === value.avatarKey;
+          const used = !selected && taken.has(avatar.key);
           return (
             <button
-              key={a.key}
+              key={avatar.key}
               type="button"
-              title={used ? `${a.name} (đoàn khác đã chọn)` : a.name}
-              aria-label={a.name}
+              title={used ? `${avatar.name} (đoàn khác đã chọn)` : avatar.name}
+              aria-label={avatar.name}
               aria-pressed={selected}
               disabled={used}
-              onClick={() => onChange({ ...value, avatarKey: a.key })}
+              onClick={() => onChange({ ...value, avatarKey: avatar.key })}
               className={cx(
                 'focus-ring m-1 grid cursor-pointer place-items-center border-0 bg-transparent p-1 disabled:cursor-not-allowed disabled:opacity-30',
                 selected && 'frame-thick [--drop:0px] [--frame:var(--sky)]',
               )}
             >
-              <TeamToken team={team} avatar={a.src} name={a.name} size={40} />
+              <TeamToken team={team} avatar={avatar.src} name={avatar.name} size={40} />
             </button>
           );
         })}

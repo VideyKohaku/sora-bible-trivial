@@ -23,7 +23,7 @@ export function useAutoAdvance(state: GameState | null, dispatch: HostDispatch):
   useEffect(() => {
     if (!state || state.paused) return;
     const timers: number[] = [];
-    const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, Math.max(0, ms)));
+    const at = (delayMs: number, fn: () => void) => timers.push(window.setTimeout(fn, Math.max(0, delayMs)));
 
     if (state.phase === 'TURN_START') at(TURN_INTRO_MS, () => void dispatch({ type: 'BEGIN_TURN' }, AUTOMATIC));
     else if (state.phase === 'MOVE') at(MOVE_MS, () => void dispatch({ type: 'FINISH_MOVE' }, AUTOMATIC));
@@ -37,7 +37,7 @@ export function useAutoAdvance(state: GameState | null, dispatch: HostDispatch):
     if (limit && state.gameStartedAt != null && !state.finalRound && state.phase !== 'GAME_OVER')
       at(state.gameStartedAt + limit * 60_000 - now(), () => void dispatch({ type: 'END_BY_TIME_LIMIT' }, AUTOMATIC));
 
-    return () => timers.forEach((t) => window.clearTimeout(t));
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
     // One schedule per committed state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version, state?.paused]);

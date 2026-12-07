@@ -10,15 +10,15 @@ Object.defineProperty(globalThis, 'localStorage', {
   value: {
     get length() { return store.size; },
     key: (i: number) => [...store.keys()][i] ?? null,
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => void store.set(k, String(v)),
-    removeItem: (k: string) => void store.delete(k),
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, String(value)),
+    removeItem: (key: string) => void store.delete(key),
   },
 });
 
 const CODE = 'ABCDE';
 const state = createInitialState({ roomId: 'r1', code: CODE, pack: CHRISTMAS_PACK, settings: defaultSettings(), teamCount: 4 });
-const players = () => [...store.keys()].filter((k) => k.startsWith(`tqbr_p_${CODE}_`));
+const players = () => [...store.keys()].filter((key) => key.startsWith(`tqbr_p_${CODE}_`));
 
 describe('local transport', () => {
   beforeEach(async () => {
@@ -34,13 +34,13 @@ describe('local transport', () => {
   });
 
   it('commands stay pending until a commit marks them, and kick removes the player', async () => {
-    const p = await t.joinAsPlayer({ roomId: 'r1', code: CODE, teamId: state.teams[0].id, name: 'An' });
-    await t.sendCommand({ roomId: 'r1', code: CODE, playerId: p.id, turnNumber: 1, kind: 'request_roll', payload: {} });
+    const player = await t.joinAsPlayer({ roomId: 'r1', code: CODE, teamId: state.teams[0].id, name: 'An' });
+    await t.sendCommand({ roomId: 'r1', code: CODE, playerId: player.id, turnNumber: 1, kind: 'request_roll', payload: {} });
     const pending = await t.fetchPendingCommands('r1', CODE);
     expect(pending).toHaveLength(1);
     await t.commitState({ roomId: 'r1', code: CODE, hostToken: 'h', expectedVersion: 1, nextState: state, rejectedCommandIds: [pending[0].id] });
     expect(await t.fetchPendingCommands('r1', CODE)).toHaveLength(0);
-    await t.kickPlayer({ roomId: 'r1', code: CODE, hostToken: 'h', playerId: p.id });
+    await t.kickPlayer({ roomId: 'r1', code: CODE, hostToken: 'h', playerId: player.id });
     expect(players()).toHaveLength(0);
   });
 });

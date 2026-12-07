@@ -35,24 +35,24 @@ function useStarGlow({ count, result, leading, runId, duration, onDone }: Requir
       done.current?.(result);
       return;
     }
-    const n = count * 2 + result;
+    const stepCount = count * 2 + result;
     const base = 40;
-    let sq = 0;
-    for (let i = 0; i < n; i++) sq += i * i;
-    const k = (duration - base * n) / sq;
+    let sumOfSquares = 0;
+    for (let i = 0; i < stepCount; i++) sumOfSquares += i * i;
+    const easing = (duration - base * stepCount) / sumOfSquares;
     const timers: number[] = [];
-    let t = 0;
+    let elapsed = 0;
     setRunning(true);
-    for (let i = 0; i < n; i++) {
-      t += base + k * i * i;
+    for (let i = 0; i < stepCount; i++) {
+      elapsed += base + easing * i * i;
       timers.push(
         window.setTimeout(() => {
           setGlow((i % count) + 1);
-          if (i === n - 1) {
+          if (i === stepCount - 1) {
             setRunning(false);
             done.current?.(result);
           }
-        }, t),
+        }, elapsed),
       );
     }
     return () => timers.forEach(clearTimeout);
@@ -68,19 +68,19 @@ export function StarPath({ count = 6, result, leading, runId, duration = 2500, c
   return (
     <div className="inline-flex flex-col items-center gap-3">
       <div className="flex gap-3" role="img" aria-label={chosen ? `Dẫn lối: tiến ${result} ô` : 'Dẫn lối'}>
-        {Array.from({ length: count }, (_, i) => i + 1).map((n) => {
-          const lit = glow === n;
+        {Array.from({ length: count }, (_, i) => i + 1).map((stop) => {
+          const lit = glow === stop;
           const isChosen = lit && chosen;
           return (
             <span
-              key={n}
+              key={stop}
               className={cx(
                 'm-[2px_2px_6px] inline-flex h-22 w-18 flex-col items-center justify-center gap-1',
                 isChosen ? 'frame-thick -translate-y-1 bg-sun [--drop:8px]' : cx('frame', lit ? 'bg-sun-soft' : 'bg-paper-200'),
               )}
             >
               <Glyph src={iconSrc} name={icon} size={36} className={isChosen ? 'text-pixel-ink' : lit ? 'text-sun-ink' : 'text-ink-muted opacity-40'} />
-              <span className={cx('text-[26px] leading-none font-bold tabular-nums', isChosen ? 'text-pixel-ink' : 'text-ink')}>{n}</span>
+              <span className={cx('text-[26px] leading-none font-bold tabular-nums', isChosen ? 'text-pixel-ink' : 'text-ink')}>{stop}</span>
             </span>
           );
         })}

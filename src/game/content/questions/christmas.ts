@@ -1,7 +1,7 @@
 import { Question } from '../../types';
 
 export const DEFAULT_CHRISTMAS_QUESTIONS: Question[] = [
-  // EASY (10 câu)
+  // EASY (10 questions)
   {
     id: 'q-e1',
     type: 'multiple_choice',
@@ -118,7 +118,7 @@ export const DEFAULT_CHRISTMAS_QUESTIONS: Question[] = [
     tags: ['Kẻ chăn chiên & thiên sứ'],
   },
 
-  // MEDIUM (10 câu)
+  // MEDIUM (10 questions)
   {
     id: 'q-m1',
     type: 'multiple_choice',
@@ -250,7 +250,7 @@ export const DEFAULT_CHRISTMAS_QUESTIONS: Question[] = [
     tags: ['Lời hứa & tiên tri'],
   },
 
-  // HARD (5 câu)
+  // HARD (5 questions)
   {
     id: 'q-h1',
     type: 'multiple_choice',
@@ -307,7 +307,7 @@ export const DEFAULT_CHRISTMAS_QUESTIONS: Question[] = [
     tags: ['Nhân vật phụ'],
   },
 
-  // FINAL QUESTIONS (5 câu)
+  // FINAL (5 questions)
   {
     id: 'q-f1',
     type: 'multiple_choice',

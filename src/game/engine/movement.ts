@@ -3,13 +3,13 @@ import { EVENT_MOVE_CAP } from '../rules';
 import { GameState } from '../types';
 import { gateOf, patchTeam } from './helpers';
 
-export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+export const clamp = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
 
-export function eventMove(s: GameState, teamId: string, steps: number): GameState {
+export function eventMove(state: GameState, teamId: string, steps: number): GameState {
   const capped = clamp(steps, -EVENT_MOVE_CAP, EVENT_MOVE_CAP);
-  return patchTeam(s, teamId, (t) => ({ ...t, position: clamp(t.position + capped, 0, gateOf(s)) }));
+  return patchTeam(state, teamId, (team) => ({ ...team, position: clamp(team.position + capped, 0, gateOf(state)) }));
 }
 
-export function moveTo(s: GameState, teamId: string, tileIndex: number): GameState {
-  return patchTeam(s, teamId, (t) => ({ ...t, position: clamp(tileIndex, 0, gateOf(s)) }));
+export function moveTo(state: GameState, teamId: string, tileIndex: number): GameState {
+  return patchTeam(state, teamId, (team) => ({ ...team, position: clamp(tileIndex, 0, gateOf(state)) }));
 }

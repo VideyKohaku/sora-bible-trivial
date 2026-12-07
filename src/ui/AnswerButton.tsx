@@ -13,14 +13,14 @@ export interface AnswerButtonProps {
 
 const DISABLED = 'frame translate-y-1 bg-paper-200 text-ink-muted cursor-not-allowed [--drop:0px] [--frame:var(--ink-muted)]';
 
-const ROW: Record<AnswerState, string> = {
+const BUTTON_CLASS: Record<AnswerState, string> = {
   idle: 'frame bg-paper-200 text-ink cursor-pointer',
   selected: 'frame-thick bg-sky-soft text-ink cursor-pointer [--frame:var(--sky)]',
   correct: 'frame bg-grass-soft text-ink cursor-default',
   wrong: 'frame bg-berry-soft text-ink cursor-default',
   disabled: DISABLED,
 };
-const KEY: Record<AnswerState, string> = {
+const LETTER_CLASS: Record<AnswerState, string> = {
   idle: 'bg-paper-050',
   selected: 'bg-sky text-on-sky',
   correct: 'bg-grass text-on-grass',
@@ -53,7 +53,7 @@ export function AnswerButton({ letter, state = 'idle', onClick, children }: Answ
         tile
           ? 'relative grid h-[150px] place-items-center text-[64px] leading-none font-bold'
           : 'flex min-h-16 items-center gap-3 py-2 pr-4 pl-2 text-left text-[18px] leading-[26px] font-medium',
-        (tile ? TILE : ROW)[state],
+        (tile ? TILE : BUTTON_CLASS)[state],
       )}
     >
       {tile ? (
@@ -63,7 +63,7 @@ export function AnswerButton({ letter, state = 'idle', onClick, children }: Answ
         </>
       ) : (
         <>
-          <span className={cx('inline-grid h-11 w-11 flex-none place-items-center text-[24px] leading-none font-bold', KEY[state])}>{letter}</span>
+          <span className={cx('inline-grid h-11 w-11 flex-none place-items-center text-[24px] leading-none font-bold', LETTER_CLASS[state])}>{letter}</span>
           <span className="flex-1">{children}</span>
           {mark}
         </>
