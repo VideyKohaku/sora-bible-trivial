@@ -1,0 +1,165 @@
+{
+  "id": "giang-sinh-2026",
+  "name": "Đường Đến Bết-lê-hem",
+  "defaultTheme": "christmas",
+  "themeSwitch": null,
+  "heroArt": {
+    "christmas": "hero-dark.png"
+  },
+  "boardScene": "board-scene.png",
+  "boardPattern": {
+    "christmas": "pattern-stars-dark.png"
+  },
+  "start": {
+    "label": "Na-xa-rét"
+  },
+  "finish": {
+    "label": "Bết-lê-hem",
+    "icon": "finish-stable.png"
+  },
+  "leadGlyph": null,
+  "labels": {
+    "team": "Đoàn",
+    "points": "Ngôi sao",
+    "chance": "Cơ hội",
+    "challenge": "Thử thách"
+  },
+  "cards": {
+    "chanceTitle": "Cơ hội",
+    "challengeTitle": "Thử thách"
+  },
+  "teams": [
+    {
+      "name": "Đoàn Chăn Chiên",
+      "tokenKey": "shepherd",
+      "avatar": "shepherd.png"
+    },
+    {
+      "name": "Đoàn Bác Sĩ",
+      "tokenKey": "magi",
+      "avatar": "magi.png"
+    },
+    {
+      "name": "Đoàn Thiên Sứ",
+      "tokenKey": "angel",
+      "avatar": "angel.png"
+    },
+    {
+      "name": "Đoàn Lữ Hành",
+      "tokenKey": "travelers",
+      "avatar": "travelers.png"
+    },
+    {
+      "name": "Đoàn Si-mê-ôn",
+      "tokenKey": "simeon",
+      "avatar": "simeon.png"
+    },
+    {
+      "name": "Đoàn An-ne",
+      "tokenKey": "anna",
+      "avatar": "anna.png"
+    }
+  ],
+  "avatarLibrary": [
+    {
+      "key": "ma-ri",
+      "name": "Ma-ri",
+      "avatar": "avatars/ma-ri.png"
+    },
+    {
+      "key": "gio-sep",
+      "name": "Giô-sép",
+      "avatar": "avatars/gio-sep.png"
+    },
+    {
+      "key": "xa-cha-ri",
+      "name": "Xa-cha-ri",
+      "avatar": "avatars/xa-cha-ri.png"
+    },
+    {
+      "key": "e-li-sa-bet",
+      "name": "Ê-li-sa-bét",
+      "avatar": "avatars/e-li-sa-bet.png"
+    },
+    {
+      "key": "phi-e-ro",
+      "name": "Phi-e-rơ",
+      "avatar": "avatars/phi-e-ro.png"
+    },
+    {
+      "key": "giang",
+      "name": "Giăng",
+      "avatar": "avatars/giang.png"
+    },
+    {
+      "key": "gia-co",
+      "name": "Gia-cơ",
+      "avatar": "avatars/gia-co.png"
+    },
+    {
+      "key": "anh-re",
+      "name": "Anh-rê",
+      "avatar": "avatars/anh-re.png"
+    },
+    {
+      "key": "tho-ma",
+      "name": "Thô-ma",
+      "avatar": "avatars/tho-ma.png"
+    },
+    {
+      "key": "ma-thi-o",
+      "name": "Ma-thi-ơ",
+      "avatar": "avatars/ma-thi-o.png"
+    },
+    {
+      "key": "phao-lo",
+      "name": "Phao-lô",
+      "avatar": "avatars/phao-lo.png"
+    },
+    {
+      "key": "giang-bap-tit",
+      "name": "Giăng Báp-tít",
+      "avatar": "avatars/giang-bap-tit.png"
+    },
+    {
+      "key": "moi-se",
+      "name": "Môi-se",
+      "avatar": "avatars/moi-se.png"
+    },
+    {
+      "key": "da-vit",
+      "name": "Đa-vít",
+      "avatar": "avatars/da-vit.png"
+    },
+    {
+      "key": "e-xo-te",
+      "name": "Ê-xơ-tê",
+      "avatar": "avatars/e-xo-te.png"
+    },
+    {
+      "key": "ru-to",
+      "name": "Ru-tơ",
+      "avatar": "avatars/ru-to.png"
+    },
+    {
+      "key": "no-e",
+      "name": "Nô-ê",
+      "avatar": "avatars/no-e.png"
+    },
+    {
+      "key": "gio-sue",
+      "name": "Giô-suê",
+      "avatar": "avatars/gio-sue.png"
+    },
+    {
+      "key": "e-li",
+      "name": "Ê-li",
+      "avatar": "avatars/e-li.png"
+    },
+    {
+      "key": "da-ni-en",
+      "name": "Đa-ni-ên",
+      "avatar": "avatars/da-ni-en.png"
+    }
+  ]
+}

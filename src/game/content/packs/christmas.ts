@@ -1,0 +1,65 @@
+// Christmas pack "Đường Đến Bết-lê-hem" as plain data (system design 8.4). Assets live in public/packs/giang-sinh/.
+import { GamePack } from '../../types';
+
+const A = '/packs/giang-sinh/';
+const AV = A + 'avatars/';
+
+export const CHRISTMAS_PACK: GamePack = {
+  schemaVersion: 1,
+  id: 'giang-sinh-2026',
+  name: 'Đường Đến Bết-lê-hem',
+  description: 'Hành trình của các đoàn về Bết-lê-hem để tìm thấy con trẻ nằm trong máng cỏ.',
+  defaultTheme: 'christmas',
+  themeSwitch: null,
+  heroArt: { christmas: A + 'hero-dark.png' },
+  boardScene: A + 'board-scene.png',
+  boardPattern: { christmas: A + 'pattern-stars-dark.png' },
+  start: { label: 'Na-xa-rét' },
+  finish: { label: 'Bết-lê-hem', icon: A + 'finish-stable.png' },
+  leadGlyph: null,
+  labels: { team: 'Đoàn', points: 'Ngôi sao', chance: 'Cơ hội', challenge: 'Thử thách', roomEvent: 'Cả phòng' },
+  cards: { chanceTitle: 'Cơ hội', challengeTitle: 'Thử thách' },
+  // shortcut: boards, zones, cards, challenges and room events are empty until Phase 3 ports GDD 8.4–8.7 into data.
+  zones: [],
+  boards: {},
+  chanceCards: [],
+  challenges: [],
+  roomEvents: [],
+  teamPresets: [
+    { name: 'Đoàn Chăn Chiên', tokenKey: 'shepherd' },
+    { name: 'Đoàn Bác Sĩ', tokenKey: 'magi' },
+    { name: 'Đoàn Thiên Sứ', tokenKey: 'angel' },
+    { name: 'Đoàn Lữ Hành', tokenKey: 'travelers' },
+    { name: 'Đoàn Si-mê-ôn', tokenKey: 'simeon' },
+    { name: 'Đoàn An-ne', tokenKey: 'anna' },
+  ],
+  // Pack characters first (they back the presets), then the wider Bible set.
+  avatarLibrary: [
+    { key: 'shepherd', name: 'Kẻ chăn chiên', src: AV + 'shepherd.png' },
+    { key: 'magi', name: 'Thầy bác sĩ', src: AV + 'magi.png' },
+    { key: 'angel', name: 'Thiên sứ', src: AV + 'angel.png' },
+    { key: 'travelers', name: 'Giô-sép & Ma-ri', src: AV + 'travelers.png' },
+    { key: 'simeon', name: 'Si-mê-ôn', src: AV + 'simeon.png' },
+    { key: 'anna', name: 'An-ne', src: AV + 'anna.png' },
+    { key: 'ma-ri', name: 'Ma-ri', src: AV + 'ma-ri.png' },
+    { key: 'gio-sep', name: 'Giô-sép', src: AV + 'gio-sep.png' },
+    { key: 'e-li-sa-bet', name: 'Ê-li-sa-bét', src: AV + 'e-li-sa-bet.png' },
+    { key: 'xa-cha-ri', name: 'Xa-cha-ri', src: AV + 'xa-cha-ri.png' },
+    { key: 'giang-bap-tit', name: 'Giăng Báp-tít', src: AV + 'giang-bap-tit.png' },
+    { key: 'phi-e-ro', name: 'Phi-e-rơ', src: AV + 'phi-e-ro.png' },
+    { key: 'giang', name: 'Giăng', src: AV + 'giang.png' },
+    { key: 'gia-co', name: 'Gia-cơ', src: AV + 'gia-co.png' },
+    { key: 'anh-re', name: 'Anh-rê', src: AV + 'anh-re.png' },
+    { key: 'tho-ma', name: 'Thô-ma', src: AV + 'tho-ma.png' },
+    { key: 'ma-thi-o', name: 'Ma-thi-ơ', src: AV + 'ma-thi-o.png' },
+    { key: 'phao-lo', name: 'Phao-lô', src: AV + 'phao-lo.png' },
+    { key: 'moi-se', name: 'Môi-se', src: AV + 'moi-se.png' },
+    { key: 'da-vit', name: 'Đa-vít', src: AV + 'da-vit.png' },
+    { key: 'da-ni-en', name: 'Đa-ni-ên', src: AV + 'da-ni-en.png' },
+    { key: 'e-li', name: 'Ê-li', src: AV + 'e-li.png' },
+    { key: 'e-xo-te', name: 'Ê-xơ-tê', src: AV + 'e-xo-te.png' },
+    { key: 'ru-to', name: 'Ru-tơ', src: AV + 'ru-to.png' },
+    { key: 'gio-sue', name: 'Giô-suê', src: AV + 'gio-sue.png' },
+    { key: 'no-e', name: 'Nô-ê', src: AV + 'no-e.png' },
+  ],
+};

@@ -1,6 +1,6 @@
 import { GamePack, GameState, PlayerState } from '../game/types';
 
-export type CommandKind = 'submit_answer' | 'request_roll' | 'select_target';
+export type CommandKind = 'choose_difficulty' | 'submit_answer' | 'request_roll' | 'select_target';
 
 export interface RoomCommand {
   id: string;

@@ -1,0 +1,157 @@
+/* sora-bible-trivial design system, ported to Tailwind 4.
+   Source of truth: documents/design-handoff/design-system (tokens.css, components/bundle.css).
+   Theme tokens switch with data-theme="light|dark|christmas" on an app root; Tailwind classes read them
+   through @theme inline (bg-paper-100, text-ink, shadow-pixel-md, …). */
+@import "tailwindcss";
+
+/* ---------- theme tokens (copied from tokens.css) ---------- */
+:root, [data-theme="light"] {
+  --paper-050: #ece4d4; --paper-100: #faf6ee; --paper-200: #ffffff;
+  --ink: #141a26; --ink-muted: #4f5668; --line: #141a26; --shadow-ink: #141a26;
+  --grass: #1f9e57; --on-grass: #141a26; --grass-soft: #bfe8cb; --grass-ink: #1a7a42;
+  --sky: #1a73d9; --on-sky: #ffffff; --sky-soft: #c4ddf8;
+  --sun: #ffc21a; --sun-ink: #8a5a00; --sun-soft: #ffe08a;
+  --berry: #f05a47; --on-berry: #141a26; --berry-soft: #f9c6bf; --berry-ink: #c23426;
+  --pixel-sm: 0 2px 0 0 #141a26; --pixel-md: 0 4px 0 0 #141a26; --pixel-lg: 0 8px 0 0 #141a26;
+}
+[data-theme="dark"] {
+  --paper-050: #07090d; --paper-100: #0e1218; --paper-200: #1b222d;
+  --ink: #f6f1e6; --ink-muted: #b4bccb; --line: #98a2b8; --shadow-ink: #000000;
+  --grass: #4fd68a; --on-grass: #0e1218; --grass-soft: #1f5c38; --grass-ink: #4fd68a;
+  --sky: #6fb6ff; --on-sky: #0e1218; --sky-soft: #1e4c7f;
+  --sun: #ffd23f; --sun-ink: #ffd23f; --sun-soft: #5e4a0f;
+  --berry: #ff7466; --on-berry: #0e1218; --berry-soft: #6e2a22; --berry-ink: #ff7466;
+  --pixel-sm: 0 2px 0 0 #000000; --pixel-md: 0 4px 0 0 #000000; --pixel-lg: 0 8px 0 0 #000000;
+}
+[data-theme="christmas"] {
+  --paper-050: #0a1326; --paper-100: #0f1b33; --paper-200: #18284a;
+  --ink: #f7f5ee; --ink-muted: #b7c0d3; --line: #8b9bbd; --shadow-ink: #000000;
+  --grass: #4fc77f; --on-grass: #0f1b33; --grass-soft: #0b3d2e; --grass-ink: #4fc77f;
+  --sky: #6fb6ff; --on-sky: #0f1b33; --sky-soft: #1e4a7a;
+  --sun: #e8b73a; --sun-ink: #e8b73a; --sun-soft: #4a3a12;
+  --berry: #b3202a; --on-berry: #f7f5ee; --berry-soft: #5a1a20; --berry-ink: #ff7a6e;
+  --pixel-sm: 0 2px 0 0 #000000; --pixel-md: 0 4px 0 0 #000000; --pixel-lg: 0 8px 0 0 #000000;
+}
+/* Same in every theme: team colours and board tiles. */
+:root {
+
+  --team-1: #f05a47; --team-2: #1f6fd1; --team-3: #178042; --team-4: #ffc21a; --team-5: #8a5cc7; --team-6: #2bc4bd;
+  --tile-face: #e9dfc6; --tile-point: #9a6a10; --tile-chance: #e8b73a; --tile-challenge: #b3202a;
+  --tile-room: #2f6a4a; --tile-rest: #2f6a4a; --tile-start: #1f5a3a; --tile-gate: #24375e;
+  --tile-finish: #d8f0c0; --tile-finish-ring: #3fae5a;
+  --pixel-ink: #141a26; --parchment: #f4ead2;
+}
+
+/* ---------- Tailwind theme: only the design system's values ---------- */
+@theme inline {
+  --color-*: initial;
+  --color-paper-050: var(--paper-050); --color-paper-100: var(--paper-100); --color-paper-200: var(--paper-200);
+  --color-ink: var(--ink); --color-ink-muted: var(--ink-muted); --color-line: var(--line); --color-shadow-ink: var(--shadow-ink);
+  --color-grass: var(--grass); --color-on-grass: var(--on-grass); --color-grass-soft: var(--grass-soft); --color-grass-ink: var(--grass-ink);
+  --color-sky: var(--sky); --color-on-sky: var(--on-sky); --color-sky-soft: var(--sky-soft); --color-focus: var(--sky);
+  --color-sun: var(--sun); --color-sun-ink: var(--sun-ink); --color-sun-soft: var(--sun-soft);
+  --color-berry: var(--berry); --color-on-berry: var(--on-berry); --color-berry-soft: var(--berry-soft); --color-berry-ink: var(--berry-ink);
+  --color-team-1: var(--team-1); --color-team-2: var(--team-2); --color-team-3: var(--team-3);
+  --color-team-4: var(--team-4); --color-team-5: var(--team-5); --color-team-6: var(--team-6);
+  --color-pixel-ink: var(--pixel-ink); --color-parchment: var(--parchment);
+  --color-white: #ffffff; --color-black: #000000;
+  --shadow-pixel-sm: var(--pixel-sm); --shadow-pixel-md: var(--pixel-md); --shadow-pixel-lg: var(--pixel-lg);
+}
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-pixel: "Pixelify Sans", "VT323", ui-monospace, monospace;
+  /* Type styles: text-question, text-title, … (size, line height, weight in one class). */
+  --text-pixel-hero: 72px; --text-pixel-hero--line-height: 72px; --text-pixel-hero--font-weight: 600;
+  --text-room-code: 40px; --text-room-code--line-height: 48px; --text-room-code--font-weight: 700; --text-room-code--letter-spacing: 0.08em;
+  --text-number: 32px; --text-number--line-height: 36px; --text-number--font-weight: 700;
+  --text-question: 36px; --text-question--line-height: 46px; --text-question--font-weight: 600;
+  --text-title: 28px; --text-title--line-height: 36px; --text-title--font-weight: 700;
+  --text-heading: 20px; --text-heading--line-height: 28px; --text-heading--font-weight: 700;
+  --text-body-lg: 18px; --text-body-lg--line-height: 28px; --text-body-lg--font-weight: 500;
+  --text-body: 16px; --text-body--line-height: 24px; --text-body--font-weight: 400;
+  --text-label: 14px; --text-label--line-height: 20px; --text-label--font-weight: 600;
+  --text-caption: 12px; --text-caption--line-height: 16px; --text-caption--font-weight: 500;
+}
+
+@layer base {
+  body { margin: 0; background: var(--paper-100); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 24px; -webkit-font-smoothing: antialiased; }
+}
+
+/* ---------- pixel frame ----------
+   A 2px outline drawn with four offset shadows (corners stay notched), plus a hard drop cut 2px narrower.
+   Tune per element with [--frame:…] and [--drop:…]. */
+@utility frame {
+  box-shadow:
+    0 -2px 0 0 var(--frame, var(--line)), 0 2px 0 0 var(--frame, var(--line)),
+    -2px 0 0 0 var(--frame, var(--line)), 2px 0 0 0 var(--frame, var(--line)),
+    0 calc(var(--drop, 4px) + 2px) 0 -2px var(--shadow-ink);
+}
+/* 4px outline: active chip, selected answer, chosen star. */
+@utility frame-thick {
+  box-shadow:
+    0 -4px 0 0 var(--frame, var(--line)), 0 4px 0 0 var(--frame, var(--line)),
+    -4px 0 0 0 var(--frame, var(--line)), 4px 0 0 0 var(--frame, var(--line)),
+    0 calc(var(--drop, 4px) + 4px) 0 -2px var(--shadow-ink);
+}
+/* Pressed = moves down by its drop and the drop disappears (60ms, stepped). */
+@utility press {
+  transition: transform 60ms steps(1), box-shadow 60ms steps(1);
+  &:active:not(:disabled) { transform: translateY(4px); --drop: 0px; }
+}
+@utility pixelated { image-rendering: pixelated; }
+@utility focus-ring {
+  &:focus-visible { outline: 3px solid var(--sky); outline-offset: 4px; }
+}
+
+/* ---------- team colour slots ---------- */
+@utility team-1 { --team: var(--team-1); --on-team: #141a26; }
+@utility team-2 { --team: var(--team-2); --on-team: #ffffff; }
+@utility team-3 { --team: var(--team-3); --on-team: #ffffff; }
+@utility team-4 { --team: var(--team-4); --on-team: #141a26; }
+@utility team-5 { --team: var(--team-5); --on-team: #ffffff; }
+@utility team-6 { --team: var(--team-6); --on-team: #141a26; }
+@utility turn-arrow {
+  clip-path: polygon(0 0, 50% 0, 50% 17%, 75% 17%, 75% 33%, 100% 33%, 100% 67%, 75% 67%, 75% 83%, 50% 83%, 50% 100%, 0 100%);
+}
+
+/* ---------- board tiles: parchment face, ink outline, hard drop, 8-bit bevel ---------- */
+@utility tile-kind-normal { --tile: var(--tile-face); --tile-ink: #141a26; --tile-icon: #141a26; --bevel: rgba(255, 255, 255, 0.4); --shade: rgba(20, 26, 38, 0.16); }
+@utility tile-kind-point { --tile: var(--tile-face); --tile-ink: #141a26; --tile-icon: var(--tile-point); --bevel: rgba(255, 255, 255, 0.4); --shade: rgba(20, 26, 38, 0.16); }
+@utility tile-kind-rest { --tile: var(--tile-face); --tile-ink: #141a26; --tile-icon: var(--tile-rest); --bevel: rgba(255, 255, 255, 0.4); --shade: rgba(20, 26, 38, 0.16); }
+@utility tile-kind-room { --tile: var(--tile-face); --tile-ink: #141a26; --tile-icon: var(--tile-room); --bevel: rgba(255, 255, 255, 0.4); --shade: rgba(20, 26, 38, 0.16); }
+@utility tile-kind-chance { --tile: var(--tile-chance); --tile-ink: #141a26; --tile-icon: #141a26; --bevel: rgba(255, 255, 255, 0.4); --shade: rgba(20, 26, 38, 0.16); }
+@utility tile-kind-challenge { --tile: var(--tile-challenge); --tile-ink: #f7f5ee; --tile-icon: #f7f5ee; --bevel: rgba(255, 255, 255, 0.22); --shade: rgba(0, 0, 0, 0.22); }
+@utility tile-kind-start { --tile: var(--tile-start); --tile-ink: #f7f5ee; --tile-icon: #f7f5ee; --bevel: rgba(255, 255, 255, 0.18); --shade: rgba(0, 0, 0, 0.22); }
+@utility tile-kind-gate { --tile: var(--tile-gate); --tile-ink: var(--tile-chance); --tile-icon: var(--tile-chance); --bevel: rgba(255, 255, 255, 0.16); --shade: rgba(0, 0, 0, 0.25); }
+@utility tile-kind-finish { --tile: var(--tile-finish); --tile-ink: #141a26; --tile-icon: #141a26; --bevel: rgba(255, 255, 255, 0.6); --shade: rgba(31, 90, 58, 0.22); }
+
+@utility tile-frame {
+  box-shadow: 0 -2px 0 0 #141a26, 0 2px 0 0 #141a26, -2px 0 0 0 #141a26, 2px 0 0 0 #141a26, 0 8px 0 -2px #000000,
+    inset 3px 3px 0 0 var(--bevel), inset -3px -3px 0 0 var(--shade);
+}
+@utility tile-frame-finish {
+  box-shadow: 0 -2px 0 0 #141a26, 0 2px 0 0 #141a26, -2px 0 0 0 #141a26, 2px 0 0 0 #141a26,
+    0 0 0 6px var(--tile-finish-ring), 0 0 0 8px #141a26, 0 14px 0 0 #000000,
+    inset 3px 3px 0 0 var(--bevel), inset -3px -3px 0 0 var(--shade);
+}
+@utility tile-frame-active {
+  box-shadow: 0 -4px 0 0 var(--sky), 0 4px 0 0 var(--sky), -4px 0 0 0 var(--sky), 4px 0 0 0 var(--sky), 0 0 0 6px #141a26, 0 12px 0 0 #000000,
+    inset 4px 4px 0 0 var(--bevel), inset -4px -4px 0 0 var(--shade);
+}
+@utility tile-frame-mini {
+  box-shadow: 0 -2px 0 0 #141a26, 0 2px 0 0 #141a26, -2px 0 0 0 #141a26, 2px 0 0 0 #141a26,
+    inset 2px 2px 0 0 var(--bevel), inset -2px -2px 0 0 var(--shade);
+}
+@utility tile-frame-mini-finish {
+  box-shadow: 0 0 0 2px #141a26, 0 0 0 4px var(--tile-finish-ring), 0 0 0 5px #141a26,
+    inset 2px 2px 0 0 var(--bevel), inset -2px -2px 0 0 var(--shade);
+}
+
+/* ---------- PackDrop dashed pixel border ---------- */
+@utility dashed-frame {
+  background-image: linear-gradient(90deg, var(--line) 50%, transparent 50%), linear-gradient(90deg, var(--line) 50%, transparent 50%),
+    linear-gradient(0deg, var(--line) 50%, transparent 50%), linear-gradient(0deg, var(--line) 50%, transparent 50%);
+  background-size: 12px 2px, 12px 2px, 2px 12px, 2px 12px;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+}
