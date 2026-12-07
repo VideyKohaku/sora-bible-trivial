@@ -84,6 +84,10 @@ export interface RoomEvent {
   title: string;
   description: string;
   mode: 'coop' | 'quiz';
+  /** coop: stars for every team; the team that landed here gets rewardTriggerPoints instead when set. */
+  rewardAllPoints?: number;
+  rewardTriggerPoints?: number;
+  /** quiz: stars for every team that answers correctly. */
   rewardCorrectPoints?: number;
 }
 
