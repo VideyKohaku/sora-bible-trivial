@@ -1,5 +1,4 @@
 import { CenterMessage } from '../../components/CenterMessage';
-import { PhasePlaceholder } from '../../components/PhasePlaceholder';
 import { useRoomSnapshot } from '../../hooks/useRoomSnapshot';
 import { CHRISTMAS_PACK } from '../../game/content/packs/christmas';
 import { Button } from '../../ui';
@@ -8,16 +7,7 @@ import { useSendCommand } from './hooks/useSendCommand';
 import { PlayerContext } from './PlayerContext';
 import { Join } from './sections/Join';
 import { Lobby } from './sections/Lobby';
-
-const PHASE_ARTBOARD: Record<string, string> = {
-  CHOOSE_DIFFICULTY: 'PhoneChoose',
-  READ: 'PhoneRead',
-  ANSWER: 'PhoneAnswer / PhoneAdvisor',
-  REVEAL: 'PhoneReveal',
-  ROLL: 'PhoneLead',
-  CHANCE_CARD: 'PhoneSwap',
-  GAME_OVER: 'PhoneResults',
-};
+import { Play } from './sections/Play';
 
 export function PlayerApp({ code }: { code: string }) {
   const { session, join, leave } = usePlayerSession(code);
@@ -40,13 +30,7 @@ export function PlayerApp({ code }: { code: string }) {
     const myTeam = room.state.teams.find((t) => t.id === session.teamId) ?? null;
     return (
       <PlayerContext.Provider value={{ state: room.state, pack: room.pack, me, myTeam, sendCommand, leave }}>
-        {room.state.phase === 'LOBBY' ? (
-          <Lobby />
-        ) : (
-          <div className="p-4">
-            <PhasePlaceholder artboard={PHASE_ARTBOARD[room.state.phase] ?? 'PhoneRead'} phase={room.state.phase} />
-          </div>
-        )}
+        {room.state.phase === 'LOBBY' ? <Lobby /> : <Play />}
       </PlayerContext.Provider>
     );
   })();

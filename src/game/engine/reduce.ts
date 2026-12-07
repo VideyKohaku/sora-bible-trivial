@@ -127,6 +127,7 @@ export function reduce(state: GameState, action: GameAction, ctx: EngineContext)
       inPhase(s, 'LOBBY');
       return { ...s, teams: setTeamProfile(s.teams, ctx.pack, action.teamId, action) };
     case 'RESTORE_SNAPSHOT':
-      return { ...action.snapshot, stateVersion: s.stateVersion };
+      // Undo rewinds the game, not the roster: players joined or left since the snapshot stay as they are now.
+      return fillMissingRoles({ ...action.snapshot, players: s.players, stateVersion: s.stateVersion });
   }
 }

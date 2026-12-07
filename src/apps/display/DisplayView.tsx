@@ -1,29 +1,13 @@
 import { ReactNode } from 'react';
-import { PhasePlaceholder } from '../../components/PhasePlaceholder';
 import { CHRISTMAS_PACK } from '../../game/content/packs/christmas';
-import { GamePhase } from '../../game/types';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useRoomSnapshot } from '../../hooks/useRoomSnapshot';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { getPublicBaseUrl } from '../../lib/supabase';
 import { DisplayContext } from './DisplayContext';
 import { useStageScale } from './hooks/useStageScale';
+import { Game } from './sections/Game';
 import { Lobby } from './sections/Lobby';
-
-const PHASE_ARTBOARD: Partial<Record<GamePhase, string>> = {
-  TURN_START: 'Main (Board)',
-  CHOOSE_DIFFICULTY: 'DisplayChoose',
-  READ: 'DisplayQuestion',
-  ANSWER: 'DisplayQuestion',
-  REVEAL: 'DisplayReveal',
-  ROLL: 'DisplayLead',
-  MOVE: 'Main (Board)',
-  RESOLVE_TILE: 'Main (Board)',
-  CHANCE_CARD: 'DisplayChance',
-  CHALLENGE: 'DisplayChallenge',
-  ROOM_EVENT: 'ROOM_EVENT (chưa vẽ)',
-  GAME_OVER: 'DisplayResults',
-};
 
 function Message({ text }: { text: string }) {
   return <div className="grid h-full place-items-center text-title">{text}</div>;
@@ -44,13 +28,7 @@ export function DisplayView({ code }: { code: string; displayKey: string | null 
   else
     body = (
       <DisplayContext.Provider value={{ state: room.state, pack: room.pack, countdown, playerLink: `${getPublicBaseUrl()}/#player=${code}` }}>
-        {room.state.phase === 'LOBBY' ? (
-          <Lobby />
-        ) : (
-          <div className="grid h-full place-items-center">
-            <PhasePlaceholder artboard={PHASE_ARTBOARD[room.state.phase] ?? 'Main (Board)'} phase={room.state.phase} />
-          </div>
-        )}
+        {room.state.phase === 'LOBBY' ? <Lobby /> : <Game />}
       </DisplayContext.Provider>
     );
 
