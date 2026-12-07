@@ -44,7 +44,7 @@ export function HostControl({ undo, undoCount }: { undo: () => void; undoCount: 
         );
       case 'REVEAL':
         return revealed ? (
-          <Button variant="primary" onClick={act({ type: 'NEXT_TURN' })}>Lượt kế</Button>
+          <Button variant="primary" onClick={act({ type: 'NEXT_TURN', turnNumber: turn?.turnNumber })}>Lượt kế</Button>
         ) : (
           <Button variant="primary" onClick={act({ type: 'REVEAL' })}>Công bố</Button>
         );
@@ -53,7 +53,7 @@ export function HostControl({ undo, undoCount }: { undo: () => void; undoCount: 
       case 'MOVE':
         return <Button onClick={act({ type: 'FINISH_MOVE' })}>Xong di chuyển</Button>;
       case 'RESOLVE_TILE':
-        return <Button variant="primary" onClick={act({ type: 'NEXT_TURN' })}>Lượt kế</Button>;
+        return <Button variant="primary" onClick={act({ type: 'NEXT_TURN', turnNumber: turn?.turnNumber })}>Lượt kế</Button>;
       case 'CHANCE_CARD':
         return turn.awaitingSwapTarget ? (
           turn.swapCandidates.map((id) => (
@@ -158,7 +158,7 @@ export function HostControl({ undo, undoCount }: { undo: () => void; undoCount: 
               <Button onClick={act({ type: 'TOGGLE_PAUSE' })}>{state.paused ? 'Tiếp tục' : 'Tạm dừng'}</Button>
               <Button disabled={undoCount === 0} onClick={undo}>Hoàn tác ({undoCount})</Button>
               {state.phaseDeadline != null || state.paused ? <Button onClick={act({ type: 'ADJUST_TIMER', deltaSec: 10 })}>+10s</Button> : null}
-              <Button variant="danger" onClick={act({ type: 'NEXT_TURN' })}>Bỏ lượt này</Button>
+              <Button variant="danger" onClick={act({ type: 'NEXT_TURN', turnNumber: turn?.turnNumber })}>Bỏ lượt này</Button>
               {!state.finalRound ? <Button onClick={act({ type: 'END_BY_TIME_LIMIT' })}>Vòng cuối</Button> : null}
             </div>
           </Panel>

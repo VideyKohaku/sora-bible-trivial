@@ -32,6 +32,7 @@ export function useHostController(
   // Host-side undo (system design 7.3): the last few states before each host step, in memory only.
   const history = useRef<GameState[]>([]);
   const [undoCount, setUndoCount] = useState(0);
+  const rejectedLater = useRef<string[]>([]);
 
   const dispatch = useCallback<HostDispatch>(
     (action, opts = {}) => {
@@ -42,24 +43,28 @@ export function useHostController(
         const commandIds = opts.processedCommandIds ?? [];
         const commit = async (base: GameState) => {
           let next: GameState;
-          let marks: DispatchOptions = opts;
           try {
             next = reduce(base, action, { pack, questionBank: DEFAULT_CHRISTMAS_QUESTIONS, now: now(), rng: Math.random });
           } catch (e) {
-            // A refused phone command (late, wrong role, stale turn) is not a host error: mark it rejected, keep the state.
+            // A refused phone command (late, wrong role, stale turn) is not a host error. Nothing changed, so no
+            // commit: it is marked rejected with the next real commit (until then a host reload may refuse it again).
             if (commandIds.length === 0) throw e;
-            next = base;
-            marks = { rejectedCommandIds: commandIds };
+            rejectedLater.current.push(...commandIds);
+            return;
           }
+          const rejected = [...(opts.rejectedCommandIds ?? []), ...rejectedLater.current];
           const saved = await transport.commitState({
             roomId: base.roomId,
             code: base.code,
             hostToken,
             expectedVersion: base.stateVersion,
             nextState: next,
-            ...marks,
+            processedCommandIds: opts.processedCommandIds,
+            rejectedCommandIds: rejected.length ? rejected : undefined,
           });
-          if (next !== base && !NOT_UNDOABLE.has(action.type)) {
+          // Actions run one at a time, so nothing was added to the list during the commit.
+          rejectedLater.current = [];
+          if (!NOT_UNDOABLE.has(action.type)) {
             history.current = [...history.current, base].slice(-UNDO_DEPTH);
             setUndoCount(history.current.length);
           }

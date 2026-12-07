@@ -122,6 +122,8 @@ describe('answer and reveal', () => {
     const next = reduce(wrong, { type: 'NEXT_TURN' }, ctxAt());
     expect(next.turn).toMatchObject({ teamId: 'team-2', turnNumber: 2 });
     expect(team(next, 'team-1').position).toBe(0);
+    // A second click of the same button carries the old turn number and is refused.
+    expect(() => reduce(next, { type: 'NEXT_TURN', turnNumber: 1 }, ctxAt())).toThrow(/another turn/);
 
     const s = run(started(), [{ type: 'BEGIN_TURN' }, { type: 'CHOOSE_DIFFICULTY', difficulty: 'easy' }, { type: 'BEGIN_ANSWER' }]);
     const timedOut = run(s, [{ type: 'TIME_EXPIRED' }, { type: 'REVEAL' }], ctxAt(30_000));

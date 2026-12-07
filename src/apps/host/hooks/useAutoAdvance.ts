@@ -7,6 +7,8 @@ import { HostDispatch } from './useHostController';
 // Short pauses so the screens can show the turn banner and the token walk (GDD 4.2: MOVE ~3s).
 const TURN_INTRO_MS = 2500;
 const MOVE_MS = 3000;
+// setTimeout can fire a few ms early; the engine would refuse TIME_EXPIRED and nothing would reschedule.
+const DEADLINE_SLACK_MS = 100;
 
 /**
  * Advances phases that have a deadline or a fixed animation (system design 9.3).
@@ -27,7 +29,7 @@ export function useAutoAdvance(state: GameState | null, dispatch: HostDispatch):
     else if (state.phaseDeadline != null) {
       // Answers sent right at the buzzer still count: wait out the grace before closing (system design 14.2).
       const grace = state.phase === 'ANSWER' ? SUBMIT_GRACE_MS : 0;
-      at(state.phaseDeadline - now() + grace, () => void dispatch({ type: 'TIME_EXPIRED' }));
+      at(state.phaseDeadline - now() + grace + DEADLINE_SLACK_MS, () => void dispatch({ type: 'TIME_EXPIRED' }));
     }
 
     const limit = state.settings.timeLimitMin;

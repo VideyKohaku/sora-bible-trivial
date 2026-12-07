@@ -288,7 +288,8 @@ export type GameAction =
   | { type: 'SELECT_TARGET'; playerId?: string; turnNumber?: number; targetTeamId: string }
   | { type: 'JUDGE_CHALLENGE'; passed: boolean; customValue?: number }
   | { type: 'RESOLVE_ROOM_EVENT'; passed?: boolean }
-  | { type: 'NEXT_TURN' }
+  /** turnNumber: the turn the host saw, so a double click cannot skip the next team too. */
+  | { type: 'NEXT_TURN'; turnNumber?: number }
   | { type: 'TOGGLE_PAUSE' }
   | { type: 'ADJUST_POINTS'; teamId: string; delta: number }
   | { type: 'MOVE_TEAM'; teamId: string; position: number }
