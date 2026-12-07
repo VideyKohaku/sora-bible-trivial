@@ -1,16 +1,30 @@
 # Workspace Rules
 
-## Ngôn ngữ trong code
+## Language
 
-Mọi thứ thuộc về code (tên biến, comment, log, thông báo lỗi nội bộ, SQL, script) viết bằng **tiếng Anh**. Tài liệu thiết kế (`documents/*.md`) và chữ hiển thị cho người chơi giữ tiếng Việt.
+Everything that belongs to code (variable names, comments, logs, internal error messages, SQL, scripts) is written in **English**. Files about configuration, agents, skills or rules (`AGENTS.md`, `.claude/**/*.md` and similar) are also written in **English**. Design documents (`documents/*.md`) and text shown to players stay in Vietnamese.
 
-## Review thiết kế (Product & Tech) trước khi chỉnh sửa
+**Replies to the user are always in Vietnamese**, even when the user writes in English.
 
-Với mọi yêu cầu liên quan đến **thiết kế sản phẩm** (game design, luật chơi, cân bằng, UX/UI) hoặc **thiết kế kỹ thuật** (system design, kiến trúc, tech stack, data model, state machine, bảo mật, hạ tầng), agent **bắt buộc phải review và đánh giá yêu cầu trước khi chỉnh sửa bất kỳ tài liệu hay code nào**:
+## Code style
 
-1. **Không sửa ngay lập tức:** Tạm dừng việc chỉnh sửa file (`documents/*.md`, mã nguồn kiến trúc) cho đến khi đã phản hồi đánh giá cho người dùng.
-2. **Đánh giá theo hai góc nhìn:**
-   - **Product Owner:** Kiểm tra mức độ phù hợp với design pillars, tác động lên trải nghiệm Host/Player, nhịp độ và cân bằng game, độ đơn giản của luật chơi, và phát hiện mâu thuẫn với thiết kế hiện tại.
-   - **Engineer:** Kiểm tra tính khả thi, tác động lên `GameState` / `reduce` / state machine, luồng realtime, bảo mật, quota/hiệu năng, và các edge cases phát sinh.
-3. **Phản biện & đề xuất rõ ràng:** Chỉ ra điểm hợp lý, điểm rủi ro hoặc thiếu sót (nếu có), kèm phương án đề xuất hoặc câu hỏi cần chốt.
-4. **Xác nhận trước khi áp dụng:** Chỉ tiến hành cập nhật tài liệu hoặc triển khai sau khi người dùng xác nhận hướng đi — trừ trường hợp người dùng yêu cầu rõ ràng phải sửa ngay lập tức.
+Let the code explain itself: comment only the why the code cannot show, never what it already says. Use meaningful names, no single letters or meaningless names. Details: [.claude/rules/code-style.md](.claude/rules/code-style.md).
+
+## Review before every commit
+
+Before each commit: summarize the change and ask the user to review it; commit only after they approve. Details: [.claude/rules/commit-review.md](.claude/rules/commit-review.md).
+
+## Testing
+
+Smoke tests log progress as they go; if one stalls for more than 1 minute, stop it and report where it got to. Details: [.claude/rules/testing.md](.claude/rules/testing.md).
+
+## Review design (Product & Tech) before editing
+
+For any request about **product design** (game design, rules, balance, UX/UI) or **technical design** (system design, architecture, tech stack, data model, state machine, security, infrastructure), the agent **must review and assess the request before editing any document or code**:
+
+1. **Do not edit right away:** Hold off on editing files (`documents/*.md`, architectural source code) until you have replied to the user with your assessment.
+2. **Assess from two viewpoints:**
+   - **Product Owner:** Fit with the design pillars, impact on the Host/Player experience, pacing and game balance, simplicity of the rules, and conflicts with the current design.
+   - **Engineer:** Feasibility, impact on `GameState` / `reduce` / the state machine, realtime flow, security, quota/performance, and new edge cases.
+3. **Challenge and propose clearly:** Point out what makes sense, what is risky or missing (if anything), with a proposed option or the questions that need a decision.
+4. **Confirm before applying:** Update documents or implement only after the user confirms the direction, unless the user explicitly asks for the change to be made immediately.

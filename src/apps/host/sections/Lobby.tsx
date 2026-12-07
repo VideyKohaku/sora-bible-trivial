@@ -16,7 +16,7 @@ function LinkRow({ label, url }: { label: string; url: string }) {
   );
 }
 
-/** HostLobby: links, teams (editable name + avatar) with their players, lock. Start stays disabled until the turn engine lands (Phase 3). */
+/** HostLobby: links, teams (editable name + avatar) with their players, lock, start. */
 export function Lobby() {
   const { code, state, pack, dispatch, hostToken, links } = useHost();
   const [editing, setEditing] = useState<{ teamId: string; draft: TeamProfile } | null>(null);
@@ -83,12 +83,14 @@ export function Lobby() {
         <Button icon={state.isLocked ? 'check' : 'alert'} block onClick={() => void dispatch({ type: 'TOGGLE_LOCK' })}>
           {state.isLocked ? 'Mở khóa phòng' : 'Khóa phòng'}
         </Button>
-        <Button variant="primary" size="lg" icon="flag" block disabled title="Có ở Phase 3 (engine lượt chơi)">
+        <Button variant="primary" size="lg" icon="flag" block onClick={() => void dispatch({ type: 'START_GAME' })}>
           Bắt đầu
         </Button>
-        <p className="flex items-center gap-1 text-caption text-ink-muted">
-          <Icon name="clock" size={12} /> Bắt đầu mở khi engine lượt chơi xong.
-        </p>
+        {state.players.length === 0 ? (
+          <p className="flex items-center gap-1 text-caption text-ink-muted">
+            <Icon name="alert" size={12} /> Chưa có người chơi: host sẽ phải bấm thay cho các đoàn.
+          </p>
+        ) : null}
       </div>
     </main>
   );

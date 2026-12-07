@@ -1,4 +1,9 @@
 // Local demo adapter (BroadcastChannel + localStorage): works without .env, only across tabs of one browser.
+// Every key has one writer, so tabs never overwrite each other's data:
+//   tqbr_room_CODE        room record, host only (state, version, command statuses)
+//   tqbr_p_CODE_<id>      one player, written by that phone on join (host deletes it on kick)
+//   tqbr_ping_CODE_<id>   presence timestamp, that phone only
+//   tqbr_cmd_CODE_<id>    one command, written once by the phone that sent it
 import { GamePack, GameState, PlayerState } from '../game/types';
 import { generateToken } from './ids';
 import { RoomCommand, RoomTransport } from './types';
@@ -10,24 +15,60 @@ interface LocalRoomRecord {
   stateVersion: number;
   packSnapshot: GamePack;
   gameState: GameState;
-  players: PlayerState[];
-  commands: RoomCommand[];
-  presence: Record<string, number>;
+  /** Commands without an entry here are still pending. */
+  commandStatus: Record<string, 'processed' | 'rejected'>;
+}
+
+interface LocalPlayerEntry {
+  joinedAt: number;
+  player: PlayerState;
 }
 
 const LOCAL_PREFIX = 'tqbr_room_';
+const roomKey = (code: string) => LOCAL_PREFIX + code.toUpperCase();
+const playerPrefix = (code: string) => `tqbr_p_${code.toUpperCase()}_`;
+const pingPrefix = (code: string) => `tqbr_ping_${code.toUpperCase()}_`;
+const commandPrefix = (code: string) => `tqbr_cmd_${code.toUpperCase()}_`;
 
-function readLocalRoom(code: string): LocalRoomRecord | null {
+function readJson<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(LOCAL_PREFIX + code.toUpperCase());
-    return raw ? (JSON.parse(raw) as LocalRoomRecord) : null;
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
   }
 }
 
+function readAll<T>(prefix: string): T[] {
+  const out: T[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key?.startsWith(prefix)) continue;
+    const v = readJson<T>(key);
+    if (v) out.push(v);
+  }
+  return out;
+}
+
+function readLocalRoom(code: string): LocalRoomRecord | null {
+  const rec = readJson<LocalRoomRecord>(roomKey(code));
+  // Rooms saved before the key split have no commandStatus.
+  if (rec) rec.commandStatus ??= {};
+  return rec;
+}
+
 function writeLocalRoom(rec: LocalRoomRecord): void {
-  localStorage.setItem(LOCAL_PREFIX + rec.code.toUpperCase(), JSON.stringify(rec));
+  localStorage.setItem(roomKey(rec.code), JSON.stringify(rec));
+}
+
+function readPlayers(code: string): PlayerState[] {
+  return readAll<LocalPlayerEntry>(playerPrefix(code))
+    .sort((a, b) => a.joinedAt - b.joinedAt)
+    .map((e) => e.player);
+}
+
+function ping(code: string, playerId: string): void {
+  localStorage.setItem(pingPrefix(code) + playerId, String(Date.now()));
 }
 
 function broadcastLocal(code: string, event: { type: string; payload?: unknown }): void {
@@ -51,9 +92,7 @@ export const localTransport: RoomTransport = {
       stateVersion: 1,
       packSnapshot: params.packSnapshot,
       gameState: params.initialState,
-      players: [],
-      commands: [],
-      presence: {},
+      commandStatus: {},
     };
     writeLocalRoom(rec);
     return {
@@ -66,7 +105,7 @@ export const localTransport: RoomTransport = {
   },
 
   async getRoom(code) {
-    const rec = readLocalRoom(code.trim().toUpperCase());
+    const rec = readLocalRoom(code.trim());
     if (!rec) return null;
     return {
       id: rec.id,
@@ -87,16 +126,10 @@ export const localTransport: RoomTransport = {
 
     const nextVersion = rec.stateVersion + 1;
     const savedState: GameState = { ...params.nextState, stateVersion: nextVersion };
-    const processedSet = new Set(params.processedCommandIds ?? []);
-    const rejectedSet = new Set(params.rejectedCommandIds ?? []);
-
     rec.stateVersion = nextVersion;
     rec.gameState = savedState;
-    rec.commands = rec.commands.map((c) => {
-      if (processedSet.has(c.id)) return { ...c, status: 'processed' };
-      if (rejectedSet.has(c.id)) return { ...c, status: 'rejected' };
-      return c;
-    });
+    for (const id of params.processedCommandIds ?? []) rec.commandStatus[id] = 'processed';
+    for (const id of params.rejectedCommandIds ?? []) rec.commandStatus[id] = 'rejected';
     writeLocalRoom(rec);
     broadcastLocal(rec.code, { type: 'STATE', payload: savedState });
     return savedState;
@@ -114,24 +147,23 @@ export const localTransport: RoomTransport = {
       role: 'advisor',
       isOnline: true,
     };
-    rec.players.push(player);
-    rec.presence[player.id] = Date.now();
-    writeLocalRoom(rec);
-    broadcastLocal(rec.code, { type: 'PLAYERS', payload: rec.players });
+    const entry: LocalPlayerEntry = { joinedAt: Date.now(), player };
+    localStorage.setItem(playerPrefix(rec.code) + player.id, JSON.stringify(entry));
+    ping(rec.code, player.id);
+    broadcastLocal(rec.code, { type: 'PLAYERS', payload: readPlayers(rec.code) });
     return player;
   },
 
   async kickPlayer(params) {
     const rec = readLocalRoom(params.code);
     if (!rec || rec.hostToken !== params.hostToken) return;
-    rec.players = rec.players.filter((p) => p.id !== params.playerId);
-    writeLocalRoom(rec);
-    broadcastLocal(rec.code, { type: 'PLAYERS', payload: rec.players });
+    localStorage.removeItem(playerPrefix(rec.code) + params.playerId);
+    localStorage.removeItem(pingPrefix(rec.code) + params.playerId);
+    broadcastLocal(rec.code, { type: 'PLAYERS', payload: readPlayers(rec.code) });
   },
 
   async sendCommand(params) {
-    const rec = readLocalRoom(params.code);
-    if (!rec) return;
+    if (!readLocalRoom(params.code)) return;
     const cmd: RoomCommand = {
       id: generateToken(),
       room_id: params.roomId,
@@ -143,14 +175,16 @@ export const localTransport: RoomTransport = {
       client_request_id: generateToken(),
       created_at: new Date().toISOString(),
     };
-    rec.commands.push(cmd);
-    writeLocalRoom(rec);
-    broadcastLocal(rec.code, { type: 'COMMAND', payload: cmd });
+    localStorage.setItem(commandPrefix(params.code) + cmd.id, JSON.stringify(cmd));
+    broadcastLocal(params.code, { type: 'COMMAND', payload: cmd });
   },
 
   async fetchPendingCommands(_roomId, code) {
     const rec = readLocalRoom(code);
-    return rec ? rec.commands.filter((c) => c.status === 'pending') : [];
+    if (!rec) return [];
+    return readAll<RoomCommand>(commandPrefix(code))
+      .filter((c) => !rec.commandStatus[c.id])
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
   },
 
   subscribe(params) {
@@ -168,13 +202,14 @@ export const localTransport: RoomTransport = {
     };
 
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== LOCAL_PREFIX + upperCode || !e.newValue) return;
-      try {
-        const rec = JSON.parse(e.newValue) as LocalRoomRecord;
-        params.onState(rec.gameState);
-        params.onPlayersChange?.(rec.players);
-      } catch {
-        // ignore parse error
+      if (e.key === roomKey(upperCode) && e.newValue) {
+        try {
+          params.onState((JSON.parse(e.newValue) as LocalRoomRecord).gameState);
+        } catch {
+          // ignore parse error
+        }
+      } else if (e.key?.startsWith(playerPrefix(upperCode))) {
+        params.onPlayersChange?.(readPlayers(upperCode));
       }
     };
     window.addEventListener('storage', onStorage);
@@ -182,26 +217,21 @@ export const localTransport: RoomTransport = {
     // Local presence heartbeat
     let hb: number | undefined;
     if (params.playerId) {
-      const ping = () => {
-        const rec = readLocalRoom(upperCode);
-        if (!rec) return;
-        rec.presence[params.playerId!] = Date.now();
-        writeLocalRoom(rec);
-      };
-      ping();
-      hb = window.setInterval(ping, 8000);
+      const beat = () => ping(upperCode, params.playerId!);
+      beat();
+      hb = window.setInterval(beat, 8000);
     }
 
     let presenceCheck: number | undefined;
     if (params.onPresenceChange) {
       presenceCheck = window.setInterval(() => {
-        const rec = readLocalRoom(upperCode);
-        if (!rec) return;
         const now = Date.now();
         const online = new Set<string>();
-        Object.entries(rec.presence).forEach(([pid, ts]) => {
-          if (now - ts < 25000) online.add(pid);
-        });
+        const prefix = pingPrefix(upperCode);
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key?.startsWith(prefix) && now - Number(localStorage.getItem(key)) < 25000) online.add(key.slice(prefix.length));
+        }
         params.onPresenceChange?.(online);
       }, 5000);
     }
