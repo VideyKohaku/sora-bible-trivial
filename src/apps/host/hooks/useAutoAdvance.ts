@@ -9,6 +9,7 @@ const TURN_INTRO_MS = 2500;
 const MOVE_MS = 3000;
 // setTimeout can fire a few ms early; the engine would refuse TIME_EXPIRED and nothing would reschedule.
 const DEADLINE_SLACK_MS = 100;
+const AUTOMATIC = { automatic: true };
 
 /**
  * Advances phases that have a deadline or a fixed animation (system design 9.3).
@@ -24,17 +25,17 @@ export function useAutoAdvance(state: GameState | null, dispatch: HostDispatch):
     const timers: number[] = [];
     const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, Math.max(0, ms)));
 
-    if (state.phase === 'TURN_START') at(TURN_INTRO_MS, () => void dispatch({ type: 'BEGIN_TURN' }));
-    else if (state.phase === 'MOVE') at(MOVE_MS, () => void dispatch({ type: 'FINISH_MOVE' }));
+    if (state.phase === 'TURN_START') at(TURN_INTRO_MS, () => void dispatch({ type: 'BEGIN_TURN' }, AUTOMATIC));
+    else if (state.phase === 'MOVE') at(MOVE_MS, () => void dispatch({ type: 'FINISH_MOVE' }, AUTOMATIC));
     else if (state.phaseDeadline != null) {
       // Answers sent right at the buzzer still count: wait out the grace before closing (system design 14.2).
       const grace = state.phase === 'ANSWER' ? SUBMIT_GRACE_MS : 0;
-      at(state.phaseDeadline - now() + grace + DEADLINE_SLACK_MS, () => void dispatch({ type: 'TIME_EXPIRED' }));
+      at(state.phaseDeadline - now() + grace + DEADLINE_SLACK_MS, () => void dispatch({ type: 'TIME_EXPIRED' }, AUTOMATIC));
     }
 
     const limit = state.settings.timeLimitMin;
     if (limit && state.gameStartedAt != null && !state.finalRound && state.phase !== 'GAME_OVER')
-      at(state.gameStartedAt + limit * 60_000 - now(), () => void dispatch({ type: 'END_BY_TIME_LIMIT' }));
+      at(state.gameStartedAt + limit * 60_000 - now(), () => void dispatch({ type: 'END_BY_TIME_LIMIT' }, AUTOMATIC));
 
     return () => timers.forEach((t) => window.clearTimeout(t));
     // One schedule per committed state.

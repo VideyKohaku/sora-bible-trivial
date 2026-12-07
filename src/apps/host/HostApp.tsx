@@ -59,7 +59,7 @@ export function HostApp({ code }: { code: string | null }) {
 
   return (
     <div data-theme="light" className="min-h-dvh bg-paper-100 text-ink">
-      {error ? <div className="bg-berry px-4 py-2 text-label text-on-berry">Lỗi ghi trạng thái: {error}</div> : null}
+      {error ? <div className="bg-berry px-4 py-2 text-label text-on-berry">{error}</div> : null}
       {body}
     </div>
   );

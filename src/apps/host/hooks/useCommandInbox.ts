@@ -43,7 +43,7 @@ export function useCommandInbox(handlers: RefObject<RoomHandlers>, state: GameSt
       role: byId.get(p.id)?.role ?? p.role,
       isOnline: online.current ? online.current.has(p.id) : p.isOnline,
     }));
-    if (JSON.stringify(next) !== JSON.stringify(cur.players)) void dispatch({ type: 'SYNC_PLAYERS', players: next });
+    if (JSON.stringify(next) !== JSON.stringify(cur.players)) void dispatch({ type: 'SYNC_PLAYERS', players: next }, { automatic: true });
   };
 
   const take = (cmd: RoomCommand) => {
