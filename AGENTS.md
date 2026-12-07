@@ -6,6 +6,10 @@ Everything that belongs to code (variable names, comments, logs, internal error 
 
 **Replies to the user are always in Vietnamese**, even when the user writes in English.
 
+## Code style
+
+Let the code explain itself: comment only the why the code cannot show, never what it already says. Use meaningful names, no single letters or meaningless names. Details: [.claude/rules/code-style.md](.claude/rules/code-style.md).
+
 ## Review before every commit
 
 Before each commit: summarize the change and ask the user to review it; commit only after they approve. Details: [.claude/rules/commit-review.md](.claude/rules/commit-review.md).
