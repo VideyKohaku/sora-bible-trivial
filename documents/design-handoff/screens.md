@@ -43,3 +43,20 @@ Canvas: https://claude.ai/artifact/AF6rF3aGLERgS2ZFfFMZ6B — mở từng màn b
 | PhoneResults | `GAME_OVER` | Mọi người |
 
 Chưa có thiết kế: màn mất kết nối trên phone, sự kiện cả phòng (`ROOM_EVENT`), "Vòng cuối!", biến thể phone hiện chữ đáp án.
+
+## Spacing spec: Controller Lobby (HostLobby, bản 2026-12-08)
+
+Lưới 4px. Hai cột: trái `flex: 2 1 560px` (Các đoàn), phải `flex: 1 1 340px`; khoảng cách cột 24px; trang `max-width: 1240px`, padding 32/24/48.
+
+| Chỗ | Giá trị |
+|---|---|
+| Header → nội dung | 24px |
+| Panel: padding thân | 16px |
+| Mỗi đoàn | padding 16px trên/dưới, ngăn bằng 1 đường 2px (`--line`); đoàn cuối không có đường |
+| Dòng đoàn | avatar 40px, gap 16px, tên 18/24 đậm + "N người" 14/20; nút **Sửa** căn giữa theo chiều dọc ở cuối dòng |
+| Danh sách thành viên | thụt trái 56px (= avatar 40 + gap 16) để thẳng hàng với tên đoàn; mỗi dòng cao tối thiểu 44px, ngăn bằng đường 2px `--paper-050`; nút **Mời ra** nằm cùng dòng, bên phải, nhỏ (cao 32px, chữ đỏ `--berry-ink`, viền 2px), không phải nút đỏ đặc |
+| Đoàn chưa có ai | dòng chữ mờ "Chưa có ai. Người chơi chọn đoàn trên điện thoại.", cùng thụt 56px |
+| Cuối panel Các đoàn | đường 2px rồi hàng nút Thêm đoàn / Chia lại ngẫu nhiên, gap 12px |
+| Cột phải | các khối cách nhau 16px: Mã phòng (rộng hết cột) → Liên kết → nhóm nút |
+| Liên kết | label → ô link 8px; ô link + nút Chép cùng hàng, gap 8px; hai link cách nhau 16px; checkbox "Một màn hình" ở cuối |
+| Nhóm nút | cách khối trên thêm 8px; Khóa phòng (secondary, icon cảnh báo) và Bắt đầu (primary, lg) đều rộng hết cột, cách nhau 12px |

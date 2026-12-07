@@ -23,8 +23,8 @@ export function HostControl({ undo, undoCount }: { undo: () => void; undoCount: 
       case 'TURN_START':
         return <Button variant="primary" onClick={act({ type: 'BEGIN_TURN' })}>Bắt đầu lượt</Button>;
       case 'CHOOSE_DIFFICULTY':
-        return (['easy', 'medium', 'hard'] as Difficulty[]).map((d) => (
-          <Button key={d} onClick={act({ type: 'CHOOSE_DIFFICULTY', difficulty: d })}>Chọn thay: {DIFFICULTY_LABEL[d]}</Button>
+        return (['easy', 'medium', 'hard'] as Difficulty[]).map((difficulty) => (
+          <Button key={difficulty} onClick={act({ type: 'CHOOSE_DIFFICULTY', difficulty })}>Chọn thay: {DIFFICULTY_LABEL[difficulty]}</Button>
         ));
       case 'READ':
         return (
@@ -37,7 +37,7 @@ export function HostControl({ undo, undoCount }: { undo: () => void; undoCount: 
         return (
           <>
             {!turn.isRoomQuiz
-              ? LETTERS.map((l, i) => <Button key={l} onClick={act({ type: 'SUBMIT_ANSWER', choice: i })}>Nhập thay: {l}</Button>)
+              ? LETTERS.map((letter, i) => <Button key={letter} onClick={act({ type: 'SUBMIT_ANSWER', choice: i })}>Nhập thay: {letter}</Button>)
               : null}
             <Button onClick={act({ type: 'SKIP_QUESTION' })}>Đổi câu</Button>
           </>
@@ -68,8 +68,8 @@ export function HostControl({ undo, undoCount }: { undo: () => void; undoCount: 
           <>
             <Button onClick={act({ type: 'BEGIN_ANSWER' })}>Bắt đầu tính giờ</Button>
             {max
-              ? Array.from({ length: max }, (_, i) => i + 1).map((v) => (
-                  <Button key={v} variant="primary" onClick={act({ type: 'JUDGE_CHALLENGE', passed: true, customValue: v })}>Đạt: {v}</Button>
+              ? Array.from({ length: max }, (_, i) => i + 1).map((reward) => (
+                  <Button key={reward} variant="primary" onClick={act({ type: 'JUDGE_CHALLENGE', passed: true, customValue: reward })}>Đạt: {reward}</Button>
                 ))
               : <Button variant="primary" onClick={act({ type: 'JUDGE_CHALLENGE', passed: true })}>Đạt</Button>}
             <Button variant="danger" onClick={act({ type: 'JUDGE_CHALLENGE', passed: false })}>Không đạt</Button>
@@ -87,7 +87,7 @@ export function HostControl({ undo, undoCount }: { undo: () => void; undoCount: 
     }
   })();
 
-  const ranks = new Map(computeRankings(state.teams).map((r) => [r.teamId, r.rank]));
+  const ranks = new Map(computeRankings(state.teams).map((ranking) => [ranking.teamId, ranking.rank]));
   const finish = state.settings.boardLength - 1;
 
   return (
@@ -110,7 +110,7 @@ export function HostControl({ undo, undoCount }: { undo: () => void; undoCount: 
           ) : null}
           {turn?.question && ['READ', 'ANSWER', 'REVEAL'].includes(state.phase) ? <QuestionView turn={turn} /> : null}
           {turn?.isRoomQuiz && state.phase !== 'READ' ? (
-            <p className="text-label">Đã trả lời: {turn.roomEventAnswers.map((a) => teamName(state, a.teamId)).join(', ') || 'chưa có'}</p>
+            <p className="text-label">Đã trả lời: {turn.roomEventAnswers.map((answer) => teamName(state, answer.teamId)).join(', ') || 'chưa có'}</p>
           ) : null}
           {turn?.diceResult != null && ['ROLL', 'MOVE', 'RESOLVE_TILE'].includes(state.phase) ? (
             <p className="text-heading">
@@ -132,21 +132,21 @@ export function HostControl({ undo, undoCount }: { undo: () => void; undoCount: 
 
       <div>
         <Panel title="Bảng đoàn" icon="users">
-          {state.teams.map((t) => (
-            <div key={t.id} className="mb-2">
+          {state.teams.map((boardTeam) => (
+            <div key={boardTeam.id} className="mb-2">
               <TeamChip
-                team={t.color}
-                name={`${ranks.get(t.id)}. ${t.name}`}
-                avatar={t.avatar}
-                active={t.id === team?.id}
-                motto={`Ô ${t.position}/${finish} · ${t.stars}⭐ · ${t.correctCount} đúng${t.shield ? ' · khiên' : ''}${t.skipNext ? ' · mất lượt' : ''}`}
+                team={boardTeam.color}
+                name={`${ranks.get(boardTeam.id)}. ${boardTeam.name}`}
+                avatar={boardTeam.avatar}
+                active={boardTeam.id === team?.id}
+                motto={`Ô ${boardTeam.position}/${finish} · ${boardTeam.stars}⭐ · ${boardTeam.correctCount} đúng${boardTeam.shield ? ' · khiên' : ''}${boardTeam.skipNext ? ' · mất lượt' : ''}`}
               />
               {state.phase !== 'GAME_OVER' ? (
                 <div className="flex flex-wrap gap-1">
-                  <Button onClick={act({ type: 'ADJUST_POINTS', teamId: t.id, delta: 1 })}>+1⭐</Button>
-                  <Button onClick={act({ type: 'ADJUST_POINTS', teamId: t.id, delta: -1 })}>−1⭐</Button>
-                  <Button onClick={act({ type: 'MOVE_TEAM', teamId: t.id, position: t.position + 1 })}>+1 ô</Button>
-                  <Button onClick={act({ type: 'MOVE_TEAM', teamId: t.id, position: t.position - 1 })}>−1 ô</Button>
+                  <Button onClick={act({ type: 'ADJUST_POINTS', teamId: boardTeam.id, delta: 1 })}>+1⭐</Button>
+                  <Button onClick={act({ type: 'ADJUST_POINTS', teamId: boardTeam.id, delta: -1 })}>−1⭐</Button>
+                  <Button onClick={act({ type: 'MOVE_TEAM', teamId: boardTeam.id, position: boardTeam.position + 1 })}>+1 ô</Button>
+                  <Button onClick={act({ type: 'MOVE_TEAM', teamId: boardTeam.id, position: boardTeam.position - 1 })}>−1 ô</Button>
                 </div>
               ) : null}
             </div>

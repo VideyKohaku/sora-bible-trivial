@@ -15,7 +15,7 @@ export function Game() {
   const { state, pack, countdown } = useDisplay();
   const { turn, team, card, challenge, event } = turnContent(state, pack);
   const board = buildBoard(pack, state.settings.boardLength);
-  const ranks = new Map(computeRankings(state.teams).map((r) => [r.teamId, r.rank]));
+  const ranks = new Map(computeRankings(state.teams).map((ranking) => [ranking.teamId, ranking.rank]));
   const showQuestion = turn?.question && ['READ', 'ANSWER', 'REVEAL'].includes(state.phase);
 
   const main = (() => {
@@ -26,10 +26,10 @@ export function Game() {
     if (state.phase === 'CHOOSE_DIFFICULTY')
       return (
         <div className="grid grid-cols-3 gap-3">
-          {(['easy', 'medium', 'hard'] as Difficulty[]).map((d) => (
-            <Panel key={d} title={DIFFICULTY_LABEL[d]}>
+          {(['easy', 'medium', 'hard'] as Difficulty[]).map((difficulty) => (
+            <Panel key={difficulty} title={DIFFICULTY_LABEL[difficulty]}>
               <p className="m-0 text-body-lg">
-                {state.settings.difficultyTimes[d]}s · +{DIFFICULTY[d].stars}⭐{DIFFICULTY[d].bonusSteps ? ` · +${DIFFICULTY[d].bonusSteps} ô` : ''}
+                {state.settings.difficultyTimes[difficulty]}s · +{DIFFICULTY[difficulty].stars}⭐{DIFFICULTY[difficulty].bonusSteps ? ` · +${DIFFICULTY[difficulty].bonusSteps} ô` : ''}
               </p>
             </Panel>
           ))}
@@ -89,15 +89,15 @@ export function Game() {
       </div>
       <div className="overflow-hidden">
         {[...state.teams]
-          .sort((a, b) => (ranks.get(a.id) ?? 0) - (ranks.get(b.id) ?? 0))
-          .map((t) => (
+          .sort((left, right) => (ranks.get(left.id) ?? 0) - (ranks.get(right.id) ?? 0))
+          .map((rankedTeam) => (
             <TeamChip
-              key={t.id}
-              team={t.color}
-              name={t.name}
-              avatar={t.avatar}
-              active={t.id === team?.id}
-              motto={`Ô ${t.position}/${state.settings.boardLength - 1} · ${t.stars}⭐`}
+              key={rankedTeam.id}
+              team={rankedTeam.color}
+              name={rankedTeam.name}
+              avatar={rankedTeam.avatar}
+              active={rankedTeam.id === team?.id}
+              motto={`Ô ${rankedTeam.position}/${state.settings.boardLength - 1} · ${rankedTeam.stars}⭐`}
             />
           ))}
       </div>

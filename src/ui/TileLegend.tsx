@@ -27,7 +27,7 @@ export interface TileLegendProps {
 /** What each tile means; a native <details> so it costs one line when collapsed. */
 export function TileLegend({ open, variant = 'full', kinds, title = 'Chú thích ô', finishIconSrc, className }: TileLegendProps) {
   const full = variant !== 'compact';
-  const rows = LEGEND.filter(([k]) => !kinds || kinds.includes(k));
+  const rows = LEGEND.filter(([kind]) => !kinds || kinds.includes(kind));
   return (
     <details open={open || undefined} className={cx('group frame m-[2px_2px_6px] bg-paper-200 text-ink', className)}>
       <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-label font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky [&::-webkit-details-marker]:hidden">

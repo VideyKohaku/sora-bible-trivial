@@ -44,27 +44,27 @@ function readAll<T>(prefix: string): T[] {
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
     if (!key?.startsWith(prefix)) continue;
-    const v = readJson<T>(key);
-    if (v) out.push(v);
+    const value = readJson<T>(key);
+    if (value) out.push(value);
   }
   return out;
 }
 
 function readLocalRoom(code: string): LocalRoomRecord | null {
-  const rec = readJson<LocalRoomRecord>(roomKey(code));
+  const room = readJson<LocalRoomRecord>(roomKey(code));
   // Rooms saved before the key split have no commandStatus.
-  if (rec) rec.commandStatus ??= {};
-  return rec;
+  if (room) room.commandStatus ??= {};
+  return room;
 }
 
-function writeLocalRoom(rec: LocalRoomRecord): void {
-  localStorage.setItem(roomKey(rec.code), JSON.stringify(rec));
+function writeLocalRoom(room: LocalRoomRecord): void {
+  localStorage.setItem(roomKey(room.code), JSON.stringify(room));
 }
 
 function readPlayers(code: string): PlayerState[] {
   return readAll<LocalPlayerEntry>(playerPrefix(code))
-    .sort((a, b) => a.joinedAt - b.joinedAt)
-    .map((e) => e.player);
+    .sort((left, right) => left.joinedAt - right.joinedAt)
+    .map((entry) => entry.player);
 }
 
 function ping(code: string, playerId: string): void {
@@ -73,9 +73,9 @@ function ping(code: string, playerId: string): void {
 
 function broadcastLocal(code: string, event: { type: string; payload?: unknown }): void {
   try {
-    const ch = new BroadcastChannel(`tqbr_${code.toUpperCase()}`);
-    ch.postMessage(event);
-    ch.close();
+    const channel = new BroadcastChannel(`tqbr_${code.toUpperCase()}`);
+    channel.postMessage(event);
+    channel.close();
   } catch {
     // Fallback: storage event fires automatically in other tabs
   }
@@ -85,7 +85,7 @@ export const localTransport: RoomTransport = {
   modeLabel: 'Local Demo (BroadcastChannel)',
 
   async createRoom(params) {
-    const rec: LocalRoomRecord = {
+    const room: LocalRoomRecord = {
       id: params.initialState.roomId,
       code: params.code.toUpperCase(),
       hostToken: params.hostToken,
@@ -94,51 +94,51 @@ export const localTransport: RoomTransport = {
       gameState: params.initialState,
       commandStatus: {},
     };
-    writeLocalRoom(rec);
+    writeLocalRoom(room);
     return {
-      id: rec.id,
-      code: rec.code,
-      stateVersion: rec.stateVersion,
-      packSnapshot: rec.packSnapshot,
-      gameState: rec.gameState,
+      id: room.id,
+      code: room.code,
+      stateVersion: room.stateVersion,
+      packSnapshot: room.packSnapshot,
+      gameState: room.gameState,
     };
   },
 
   async getRoom(code) {
-    const rec = readLocalRoom(code.trim());
-    if (!rec) return null;
+    const room = readLocalRoom(code.trim());
+    if (!room) return null;
     return {
-      id: rec.id,
-      code: rec.code,
-      stateVersion: rec.stateVersion,
-      packSnapshot: rec.packSnapshot,
-      gameState: rec.gameState,
+      id: room.id,
+      code: room.code,
+      stateVersion: room.stateVersion,
+      packSnapshot: room.packSnapshot,
+      gameState: room.gameState,
     };
   },
 
   async commitState(params) {
-    const rec = readLocalRoom(params.code);
-    if (!rec) throw new Error('Không tìm thấy phòng cục bộ.');
-    if (rec.hostToken !== params.hostToken) throw new Error('Sai host_token.');
-    if (rec.stateVersion !== params.expectedVersion) {
+    const room = readLocalRoom(params.code);
+    if (!room) throw new Error('Không tìm thấy phòng cục bộ.');
+    if (room.hostToken !== params.hostToken) throw new Error('Sai host_token.');
+    if (room.stateVersion !== params.expectedVersion) {
       throw new Error('CONFLICT_STATE_VERSION: Có tab Host khác đã cập nhật phòng này.');
     }
 
-    const nextVersion = rec.stateVersion + 1;
+    const nextVersion = room.stateVersion + 1;
     const savedState: GameState = { ...params.nextState, stateVersion: nextVersion };
-    rec.stateVersion = nextVersion;
-    rec.gameState = savedState;
-    for (const id of params.processedCommandIds ?? []) rec.commandStatus[id] = 'processed';
-    for (const id of params.rejectedCommandIds ?? []) rec.commandStatus[id] = 'rejected';
-    writeLocalRoom(rec);
-    broadcastLocal(rec.code, { type: 'STATE', payload: savedState });
+    room.stateVersion = nextVersion;
+    room.gameState = savedState;
+    for (const id of params.processedCommandIds ?? []) room.commandStatus[id] = 'processed';
+    for (const id of params.rejectedCommandIds ?? []) room.commandStatus[id] = 'rejected';
+    writeLocalRoom(room);
+    broadcastLocal(room.code, { type: 'STATE', payload: savedState });
     return savedState;
   },
 
   async joinAsPlayer(params) {
-    const rec = readLocalRoom(params.code);
-    if (!rec) throw new Error('Không tìm thấy mã phòng.');
-    if (rec.gameState.isLocked) throw new Error('Phòng đã bị Host khóa.');
+    const room = readLocalRoom(params.code);
+    if (!room) throw new Error('Không tìm thấy mã phòng.');
+    if (room.gameState.isLocked) throw new Error('Phòng đã bị Host khóa.');
 
     const player: PlayerState = {
       id: generateToken(),
@@ -148,23 +148,23 @@ export const localTransport: RoomTransport = {
       isOnline: true,
     };
     const entry: LocalPlayerEntry = { joinedAt: Date.now(), player };
-    localStorage.setItem(playerPrefix(rec.code) + player.id, JSON.stringify(entry));
-    ping(rec.code, player.id);
-    broadcastLocal(rec.code, { type: 'PLAYERS', payload: readPlayers(rec.code) });
+    localStorage.setItem(playerPrefix(room.code) + player.id, JSON.stringify(entry));
+    ping(room.code, player.id);
+    broadcastLocal(room.code, { type: 'PLAYERS', payload: readPlayers(room.code) });
     return player;
   },
 
   async kickPlayer(params) {
-    const rec = readLocalRoom(params.code);
-    if (!rec || rec.hostToken !== params.hostToken) return;
-    localStorage.removeItem(playerPrefix(rec.code) + params.playerId);
-    localStorage.removeItem(pingPrefix(rec.code) + params.playerId);
-    broadcastLocal(rec.code, { type: 'PLAYERS', payload: readPlayers(rec.code) });
+    const room = readLocalRoom(params.code);
+    if (!room || room.hostToken !== params.hostToken) return;
+    localStorage.removeItem(playerPrefix(room.code) + params.playerId);
+    localStorage.removeItem(pingPrefix(room.code) + params.playerId);
+    broadcastLocal(room.code, { type: 'PLAYERS', payload: readPlayers(room.code) });
   },
 
   async sendCommand(params) {
     if (!readLocalRoom(params.code)) return;
-    const cmd: RoomCommand = {
+    const command: RoomCommand = {
       id: generateToken(),
       room_id: params.roomId,
       player_id: params.playerId,
@@ -175,23 +175,23 @@ export const localTransport: RoomTransport = {
       client_request_id: generateToken(),
       created_at: new Date().toISOString(),
     };
-    localStorage.setItem(commandPrefix(params.code) + cmd.id, JSON.stringify(cmd));
-    broadcastLocal(params.code, { type: 'COMMAND', payload: cmd });
+    localStorage.setItem(commandPrefix(params.code) + command.id, JSON.stringify(command));
+    broadcastLocal(params.code, { type: 'COMMAND', payload: command });
   },
 
   async fetchPendingCommands(_roomId, code) {
-    const rec = readLocalRoom(code);
-    if (!rec) return [];
+    const room = readLocalRoom(code);
+    if (!room) return [];
     return readAll<RoomCommand>(commandPrefix(code))
-      .filter((c) => !rec.commandStatus[c.id])
-      .sort((a, b) => a.created_at.localeCompare(b.created_at));
+      .filter((command) => !room.commandStatus[command.id])
+      .sort((left, right) => left.created_at.localeCompare(right.created_at));
   },
 
   subscribe(params) {
     const upperCode = params.code.toUpperCase();
-    const ch = new BroadcastChannel(`tqbr_${upperCode}`);
-    ch.onmessage = (ev) => {
-      const msg = ev.data as { type: string; payload: unknown };
+    const channel = new BroadcastChannel(`tqbr_${upperCode}`);
+    channel.onmessage = (event) => {
+      const msg = event.data as { type: string; payload: unknown };
       if (msg.type === 'STATE' && msg.payload) {
         params.onState(msg.payload as GameState);
       } else if (msg.type === 'COMMAND' && msg.payload && params.onCommand) {
@@ -201,25 +201,24 @@ export const localTransport: RoomTransport = {
       }
     };
 
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === roomKey(upperCode) && e.newValue) {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === roomKey(upperCode) && event.newValue) {
         try {
-          params.onState((JSON.parse(e.newValue) as LocalRoomRecord).gameState);
+          params.onState((JSON.parse(event.newValue) as LocalRoomRecord).gameState);
         } catch {
-          // ignore parse error
+          // A half-written value is skipped; the next write fires again.
         }
-      } else if (e.key?.startsWith(playerPrefix(upperCode))) {
+      } else if (event.key?.startsWith(playerPrefix(upperCode))) {
         params.onPlayersChange?.(readPlayers(upperCode));
       }
     };
     window.addEventListener('storage', onStorage);
 
-    // Local presence heartbeat
-    let hb: number | undefined;
+    let heartbeat: number | undefined;
     if (params.playerId) {
       const beat = () => ping(upperCode, params.playerId!);
       beat();
-      hb = window.setInterval(beat, 8000);
+      heartbeat = window.setInterval(beat, 8000);
     }
 
     let presenceCheck: number | undefined;
@@ -237,9 +236,9 @@ export const localTransport: RoomTransport = {
     }
 
     return () => {
-      ch.close();
+      channel.close();
       window.removeEventListener('storage', onStorage);
-      if (hb) clearInterval(hb);
+      if (heartbeat) clearInterval(heartbeat);
       if (presenceCheck) clearInterval(presenceCheck);
     };
   },

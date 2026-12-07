@@ -8,9 +8,9 @@ import { eventMove } from './movement';
 import { answerDurationSec, assertBankReady, findQuestion, pickQuestion, toPublicQuestion } from './questions';
 import { ensureOnlineCaptain, fillMissingRoles, rotateRoles } from './roles';
 
-function newTurn(s: GameState, teamId: string, isExtraTurn: boolean): TurnState {
+function newTurn(state: GameState, teamId: string, isExtraTurn: boolean): TurnState {
   return {
-    turnNumber: (s.turn?.turnNumber ?? 0) + 1,
+    turnNumber: (state.turn?.turnNumber ?? 0) + 1,
     teamId,
     isExtraTurn,
     difficulty: null,
@@ -42,35 +42,35 @@ function newTurn(s: GameState, teamId: string, isExtraTurn: boolean): TurnState 
   };
 }
 
-function startTurn(s: GameState, ctx: EngineContext, index: number, isExtraTurn: boolean): GameState {
-  const team = s.teams[index];
-  const next = ensureOnlineCaptain({ ...s, activeTeamIndex: index }, team.id);
-  return enterPhase({ ...next, turn: newTurn(s, team.id, isExtraTurn) }, 'TURN_START', ctx);
+function startTurn(state: GameState, ctx: EngineContext, index: number, isExtraTurn: boolean): GameState {
+  const team = state.teams[index];
+  const next = ensureOnlineCaptain({ ...state, activeTeamIndex: index }, team.id);
+  return enterPhase({ ...next, turn: newTurn(state, team.id, isExtraTurn) }, 'TURN_START', ctx);
 }
 
-export function startGame(s: GameState, ctx: EngineContext): GameState {
-  if (s.teams.length < MIN_TEAMS) reject(`At least ${MIN_TEAMS} teams are needed`);
-  buildBoard(ctx.pack, s.settings.boardLength);
+export function startGame(state: GameState, ctx: EngineContext): GameState {
+  if (state.teams.length < MIN_TEAMS) reject(`At least ${MIN_TEAMS} teams are needed`);
+  buildBoard(ctx.pack, state.settings.boardLength);
   assertBankReady(ctx.questionBank);
   // Turn order is drawn at random (GDD 4.1); teams[] is kept sorted by turnOrder so activeTeamIndex = turnOrder.
-  const order = [...s.teams];
+  const order = [...state.teams];
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(ctx.rng() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  const teams = order.map((t, i) => ({ ...t, turnOrder: i, position: 0, stars: 0, correctCount: 0 }));
-  const started = fillMissingRoles({ ...s, teams, roundNumber: 1, finalRound: false, gameStartedAt: ctx.now, turn: null });
+  const teams = order.map((team, i) => ({ ...team, turnOrder: i, position: 0, stars: 0, correctCount: 0 }));
+  const started = fillMissingRoles({ ...state, teams, roundNumber: 1, finalRound: false, gameStartedAt: ctx.now, turn: null });
   return startTurn(started, ctx, 0, false);
 }
 
 /** Puts a question on screen (READ). Normal and final questions use up the team's time modifiers. */
 export function loadQuestion(
-  s: GameState,
+  state: GameState,
   ctx: EngineContext,
   opts: { difficulty: Difficulty; isFinal?: boolean; isBonus?: boolean; isRoomQuiz?: boolean },
 ): GameState {
   const isFinal = Boolean(opts.isFinal);
-  const picked = pickQuestion(s, ctx, { difficulty: opts.difficulty, isFinal });
+  const picked = pickQuestion(state, ctx, { difficulty: opts.difficulty, isFinal });
   let next = picked.state;
   let duration: number;
   if (opts.isBonus || opts.isRoomQuiz) {
@@ -79,7 +79,7 @@ export function loadQuestion(
     const team = activeTeam(next);
     duration = answerDurationSec(next, picked.question, isFinal, team.nextTurnModifiers);
     const { halveAnswerTime: _h, answerTimeOverrideSec: _o, ...rest } = team.nextTurnModifiers;
-    next = patchTeam(next, team.id, (t) => ({ ...t, nextTurnModifiers: rest }));
+    next = patchTeam(next, team.id, (candidate) => ({ ...candidate, nextTurnModifiers: rest }));
   }
   next = patchTurn(next, {
     difficulty: opts.difficulty,
@@ -99,78 +99,78 @@ export function loadQuestion(
   return enterPhase(next, 'READ', ctx, READ_SEC);
 }
 
-export function beginTurn(s: GameState, ctx: EngineContext): GameState {
-  const team = activeTeam(s);
-  if (team.position === gateOf(s)) return loadQuestion(s, ctx, { difficulty: 'hard', isFinal: true });
+export function beginTurn(state: GameState, ctx: EngineContext): GameState {
+  const team = activeTeam(state);
+  if (team.position === gateOf(state)) return loadQuestion(state, ctx, { difficulty: 'hard', isFinal: true });
   const forced = team.nextTurnModifiers.forcedDifficulty;
   if (forced) {
     const { forcedDifficulty: _f, ...rest } = team.nextTurnModifiers;
-    return loadQuestion(patchTeam(s, team.id, (t) => ({ ...t, nextTurnModifiers: rest })), ctx, { difficulty: forced });
+    return loadQuestion(patchTeam(state, team.id, (candidate) => ({ ...candidate, nextTurnModifiers: rest })), ctx, { difficulty: forced });
   }
-  return enterPhase(s, 'CHOOSE_DIFFICULTY', ctx, CHOOSE_SEC);
+  return enterPhase(state, 'CHOOSE_DIFFICULTY', ctx, CHOOSE_SEC);
 }
 
-export function chooseDifficulty(s: GameState, ctx: EngineContext, difficulty: Difficulty): GameState {
+export function chooseDifficulty(state: GameState, ctx: EngineContext, difficulty: Difficulty): GameState {
   if (!(difficulty in DIFFICULTY)) reject(`Unknown difficulty: ${difficulty}`);
-  return loadQuestion(s, ctx, { difficulty });
+  return loadQuestion(state, ctx, { difficulty });
 }
 
-export function beginAnswer(s: GameState, ctx: EngineContext): GameState {
-  return enterPhase(s, 'ANSWER', ctx, currentTurn(s).answerDurationSec);
+export function beginAnswer(state: GameState, ctx: EngineContext): GameState {
+  return enterPhase(state, 'ANSWER', ctx, currentTurn(state).answerDurationSec);
 }
 
 export function submitAnswer(
-  s: GameState,
+  state: GameState,
   ctx: EngineContext,
-  a: { playerId?: string; choice: number; receivedAt?: number },
+  answer: { playerId?: string; choice: number; receivedAt?: number },
 ): GameState {
-  const turn = currentTurn(s);
-  if (!Number.isInteger(a.choice) || a.choice < 0 || a.choice > 3) reject('Choice must be 0-3');
-  if (s.phaseDeadline != null && (a.receivedAt ?? ctx.now) > s.phaseDeadline + SUBMIT_GRACE_MS) reject('Answer arrived after the deadline');
+  const turn = currentTurn(state);
+  if (!Number.isInteger(answer.choice) || answer.choice < 0 || answer.choice > 3) reject('Choice must be 0-3');
+  if (state.phaseDeadline != null && (answer.receivedAt ?? ctx.now) > state.phaseDeadline + SUBMIT_GRACE_MS) reject('Answer arrived after the deadline');
 
   if (turn.isRoomQuiz) {
-    const player = s.players.find((p) => p.id === a.playerId) ?? reject('Room quiz answers come from captains');
-    const team = s.teams.find((t) => t.id === player.teamId && t.captainId === player.id) ?? reject('Only a captain can answer');
-    if (turn.roomEventAnswers.some((r) => r.teamId === team.id)) reject('This team already answered');
-    const answers = [...turn.roomEventAnswers, { teamId: team.id, playerId: player.id, choice: a.choice, receivedAt: a.receivedAt ?? ctx.now }];
-    const next = patchTurn(s, { roomEventAnswers: answers });
+    const player = state.players.find((candidate) => candidate.id === answer.playerId) ?? reject('Room quiz answers come from captains');
+    const team = state.teams.find((candidate) => candidate.id === player.teamId && candidate.captainId === player.id) ?? reject('Only a captain can answer');
+    if (turn.roomEventAnswers.some((existing) => existing.teamId === team.id)) reject('This team already answered');
+    const answers = [...turn.roomEventAnswers, { teamId: team.id, playerId: player.id, choice: answer.choice, receivedAt: answer.receivedAt ?? ctx.now }];
+    const next = patchTurn(state, { roomEventAnswers: answers });
     // Teams without an online captain sit out and never block the phase (system design 15).
-    const waiting = s.teams.filter((t) => !answers.some((r) => r.teamId === t.id) && s.players.some((p) => p.id === t.captainId && p.isOnline));
+    const waiting = state.teams.filter((candidate) => !answers.some((given) => given.teamId === candidate.id) && state.players.some((member) => member.id === candidate.captainId && member.isOnline));
     return waiting.length === 0 ? enterPhase(next, 'REVEAL', ctx) : next;
   }
 
   if (turn.selectedAnswer != null) reject('Answer already locked');
-  return enterPhase(patchTurn(s, { selectedAnswer: a.choice, selectedByPlayerId: a.playerId ?? null }), 'REVEAL', ctx);
+  return enterPhase(patchTurn(state, { selectedAnswer: answer.choice, selectedByPlayerId: answer.playerId ?? null }), 'REVEAL', ctx);
 }
 
-export function reveal(s: GameState, ctx: EngineContext): GameState {
-  const turn = currentTurn(s);
+export function reveal(state: GameState, ctx: EngineContext): GameState {
+  const turn = currentTurn(state);
   if (turn.correctAnswerIndex != null || !turn.question) reject('Already revealed');
-  const q = findQuestion(ctx, turn.question.id);
-  let next = patchTurn(s, { correctAnswerIndex: q.answer, explanation: q.explanation ?? null, source: q.source });
+  const question = findQuestion(ctx, turn.question.id);
+  let next = patchTurn(state, { correctAnswerIndex: question.answer, explanation: question.explanation ?? null, source: question.source });
 
   if (turn.isRoomQuiz) {
-    const event = ctx.pack.roomEvents.find((e) => e.id === turn.roomEventId);
+    const event = ctx.pack.roomEvents.find((roomEvent) => roomEvent.id === turn.roomEventId);
     const reward = event?.rewardCorrectPoints ?? 2;
-    for (const r of turn.roomEventAnswers) if (r.choice === q.answer) next = addStars(next, r.teamId, reward);
+    for (const answer of turn.roomEventAnswers) if (answer.choice === question.answer) next = addStars(next, answer.teamId, reward);
     return next;
   }
 
   const team = activeTeam(next);
-  const isCorrect = turn.selectedAnswer === q.answer;
+  const isCorrect = turn.selectedAnswer === question.answer;
   next = patchTurn(next, { isCorrect });
   if (!isCorrect) return next;
 
-  next = patchTeam(next, team.id, (t) => ({ ...t, correctCount: t.correctCount + 1 }));
+  next = patchTeam(next, team.id, (candidate) => ({ ...candidate, correctCount: candidate.correctCount + 1 }));
   if (turn.isBonus) return eventMove(next, team.id, turn.bonusRewardSteps);
   const difficulty = turn.difficulty ?? 'medium';
-  next = addStars(next, team.id, q.points ?? DIFFICULTY[difficulty].stars);
+  next = addStars(next, team.id, question.points ?? DIFFICULTY[difficulty].stars);
   if (turn.isFinal) {
-    next = patchTeam(next, team.id, (t) => ({ ...t, position: finishIndex(s.settings.boardLength) }));
+    next = patchTeam(next, team.id, (candidate) => ({ ...candidate, position: finishIndex(state.settings.boardLength) }));
     return enterPhase({ ...next, winnerTeamId: team.id }, 'GAME_OVER', ctx);
   }
   // Catch-up is measured right after answering, before the roll; a team at the gate still counts as leader (GDD 4.3).
-  const leader = Math.max(...s.teams.map((t) => t.position));
+  const leader = Math.max(...state.teams.map((candidate) => candidate.position));
   next = patchTurn(next, {
     difficultyBonus: DIFFICULTY[difficulty].bonusSteps,
     catchUpBonus: leader - team.position >= CATCH_UP_GAP ? 1 : 0,
@@ -178,46 +178,46 @@ export function reveal(s: GameState, ctx: EngineContext): GameState {
   return enterPhase(next, 'ROLL', ctx);
 }
 
-export function roll(s: GameState, ctx: EngineContext): GameState {
-  const turn = currentTurn(s);
-  const team = activeTeam(s);
-  const sides = s.settings.diceType === 'd4' ? 4 : 6;
+export function roll(state: GameState, ctx: EngineContext): GameState {
+  const turn = currentTurn(state);
+  const team = activeTeam(state);
+  const sides = state.settings.diceType === 'd4' ? 4 : 6;
   const diceResult = 1 + Math.floor(ctx.rng() * sides);
-  const to = Math.min(team.position + diceResult + turn.difficultyBonus + turn.catchUpBonus, gateOf(s));
-  const next = patchTeam(s, team.id, (t) => ({ ...t, position: to }));
+  const to = Math.min(team.position + diceResult + turn.difficultyBonus + turn.catchUpBonus, gateOf(state));
+  const next = patchTeam(state, team.id, (candidate) => ({ ...candidate, position: to }));
   return enterPhase(patchTurn(next, { diceResult, fromPosition: team.position, toPosition: to }), 'MOVE', ctx);
 }
 
-export function finishMove(s: GameState, ctx: EngineContext): GameState {
-  const team = activeTeam(s);
+export function finishMove(state: GameState, ctx: EngineContext): GameState {
+  const team = activeTeam(state);
   // Reaching or passing the gate by rolling: straight into the final question, no tile effect (GDD 4.4).
-  if (team.position === gateOf(s)) return loadQuestion(s, ctx, { difficulty: 'hard', isFinal: true });
-  return landOn(s, ctx);
+  if (team.position === gateOf(state)) return loadQuestion(state, ctx, { difficulty: 'hard', isFinal: true });
+  return landOn(state, ctx);
 }
 
-export function timeExpired(s: GameState, ctx: EngineContext, selectFirstTarget: (s: GameState) => GameState): GameState {
-  if (s.phaseDeadline == null) reject('This phase has no timer');
-  if (ctx.now < s.phaseDeadline) reject('The timer has not run out');
-  switch (s.phase) {
+export function timeExpired(state: GameState, ctx: EngineContext, selectFirstTarget: (current: GameState) => GameState): GameState {
+  if (state.phaseDeadline == null) reject('This phase has no timer');
+  if (ctx.now < state.phaseDeadline) reject('The timer has not run out');
+  switch (state.phase) {
     case 'CHOOSE_DIFFICULTY':
-      return chooseDifficulty(s, ctx, 'medium');
+      return chooseDifficulty(state, ctx, 'medium');
     case 'READ':
-      return beginAnswer(s, ctx);
+      return beginAnswer(state, ctx);
     case 'ANSWER':
-      return enterPhase(s, 'REVEAL', ctx);
+      return enterPhase(state, 'REVEAL', ctx);
     case 'CHANCE_CARD':
-      return selectFirstTarget(s);
+      return selectFirstTarget(state);
     case 'CHALLENGE':
       // The host still judges the challenge.
-      return { ...s, phaseDeadline: null };
+      return { ...state, phaseDeadline: null };
     default:
-      return reject(`No timer action in ${s.phase}`);
+      return reject(`No timer action in ${state.phase}`);
   }
 }
 
-export function nextTurn(s: GameState, ctx: EngineContext): GameState {
-  const turn = currentTurn(s);
-  let next = rotateRoles(s, turn.teamId);
+export function nextTurn(state: GameState, ctx: EngineContext): GameState {
+  const turn = currentTurn(state);
+  let next = rotateRoles(state, turn.teamId);
   if (turn.extraTurnGranted) return startTurn(next, ctx, next.activeTeamIndex, true);
 
   let index = next.activeTeamIndex;
@@ -230,11 +230,11 @@ export function nextTurn(s: GameState, ctx: EngineContext): GameState {
     }
     const team = next.teams[index];
     if (!team.skipNext) return startTurn(next, ctx, index, false);
-    next = note(patchTeam(next, team.id, (t) => ({ ...t, skipNext: false })), `${team.name} mất lượt`);
+    next = note(patchTeam(next, team.id, (candidate) => ({ ...candidate, skipNext: false })), `${team.name} mất lượt`);
   }
   return reject('No team can take a turn');
 }
 
-export function endByTimeLimit(s: GameState): GameState {
-  return { ...s, finalRound: true };
+export function endByTimeLimit(state: GameState): GameState {
+  return { ...state, finalRound: true };
 }

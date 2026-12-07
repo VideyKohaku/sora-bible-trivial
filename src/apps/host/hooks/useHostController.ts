@@ -48,9 +48,9 @@ export function useHostController(
       const seenVersion = roomRef.current.state?.stateVersion;
       const isHostClick = !opts.automatic && !opts.processedCommandIds?.length;
       const run = async () => {
-        const r = roomRef.current;
-        if (!r.state || !r.pack || !hostToken) return;
-        const pack = r.pack;
+        const currentRoom = roomRef.current;
+        if (!currentRoom.state || !currentRoom.pack || !hostToken) return;
+        const pack = currentRoom.pack;
         const commandIds = opts.processedCommandIds ?? [];
         const commit = async (base: GameState) => {
           let next: GameState;
@@ -85,27 +85,27 @@ export function useHostController(
             setUndoCount(history.current.length);
           }
           committed.current = saved;
-          r.accept(saved);
+          currentRoom.accept(saved);
         };
         const last = committed.current;
-        const base = last && last.roomId === r.state.roomId && last.stateVersion > r.state.stateVersion ? last : r.state;
+        const base = last && last.roomId === currentRoom.state.roomId && last.stateVersion > currentRoom.state.stateVersion ? last : currentRoom.state;
         try {
           await commit(base);
-        } catch (e) {
-          if (!(e instanceof Error && e.message.includes('CONFLICT'))) throw e;
-          const fresh = await r.reload();
+        } catch (commitError) {
+          if (!(commitError instanceof Error && commitError.message.includes('CONFLICT'))) throw commitError;
+          const fresh = await currentRoom.reload();
           if (fresh) await commit(fresh);
         }
       };
-      const p = queue.current.then(run).then(
+      const settled = queue.current.then(run).then(
         () => setError(null),
         (failure: unknown) => {
           const message = failure instanceof Error ? failure.message : String(failure);
           setError(failure instanceof HostActionRefused ? `Không thực hiện được: ${message}` : `Lỗi ghi trạng thái: ${message}`);
         },
       );
-      queue.current = p;
-      return p;
+      queue.current = settled;
+      return settled;
     },
     [roomRef, hostToken, now],
   );

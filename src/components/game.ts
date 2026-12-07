@@ -27,14 +27,14 @@ export function turnContent(state: GameState, pack: GamePack) {
   const turn = state.turn;
   return {
     turn,
-    team: turn ? (state.teams.find((t) => t.id === turn.teamId) ?? null) : null,
-    card: pack.chanceCards.find((c) => c.id === turn?.chanceCardId) ?? null,
-    challenge: pack.challenges.find((c) => c.id === turn?.challengeId) ?? null,
-    event: pack.roomEvents.find((e) => e.id === turn?.roomEventId) ?? null,
+    team: turn ? (state.teams.find((team) => team.id === turn.teamId) ?? null) : null,
+    card: pack.chanceCards.find((card) => card.id === turn?.chanceCardId) ?? null,
+    challenge: pack.challenges.find((challenge) => challenge.id === turn?.challengeId) ?? null,
+    event: pack.roomEvents.find((roomEvent) => roomEvent.id === turn?.roomEventId) ?? null,
   };
 }
 
-export const teamName = (state: GameState, id: string) => state.teams.find((t) => t.id === id)?.name ?? id;
+export const teamName = (state: GameState, id: string) => state.teams.find((team) => team.id === id)?.name ?? id;
 
 /** Full length of the current phase timer, for the Timer bar. */
 export function phaseTotalSec(state: GameState, pack: GamePack): number {

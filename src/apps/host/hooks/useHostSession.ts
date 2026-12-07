@@ -41,8 +41,8 @@ export function useHostSession(routeCode: string | null): HostSession {
       localStorage.setItem(tokenKey(room.code), token);
       localStorage.setItem(LAST_CODE_KEY, room.code);
       window.location.hash = `host=${room.code}`;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
       setBusy(false);
     }

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 
-const fit = (w: number, h: number) => Math.min(window.innerWidth / w, window.innerHeight / h);
+const fit = (width: number, height: number) => Math.min(window.innerWidth / width, window.innerHeight / height);
 
-/** Scale that fits a w×h logical stage into the viewport, keeping 16:9 (design handoff 3.4). */
-export function useStageScale(w = 1280, h = 720): number {
-  const [scale, setScale] = useState(() => fit(w, h));
+/** Scale that fits a width×height logical stage into the viewport, keeping 16:9 (design handoff 3.4). */
+export function useStageScale(width = 1280, height = 720): number {
+  const [scale, setScale] = useState(() => fit(width, height));
   useEffect(() => {
-    const onResize = () => setScale(fit(w, h));
+    const onResize = () => setScale(fit(width, height));
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, [w, h]);
+  }, [width, height]);
   return scale;
 }

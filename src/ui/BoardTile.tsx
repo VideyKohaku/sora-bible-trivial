@@ -29,13 +29,13 @@ export interface BoardTileProps {
   iconSrc?: string;
 }
 
-function Pawn({ t, compact }: { t: TeamRef; compact: boolean }) {
+function Pawn({ teamRef, compact }: { teamRef: TeamRef; compact: boolean }) {
   return (
-    <span title={t.name} className={cx('-ml-1.5 inline-flex flex-none flex-col items-center first:ml-0', TEAM_CLASS[t.team], !compact && 'relative z-1')}>
-      <TeamToken team={t.team} avatar={t.avatar} glyph={t.glyph} name={t.name} size={32} />
+    <span title={teamRef.name} className={cx('-ml-1.5 inline-flex flex-none flex-col items-center first:ml-0', TEAM_CLASS[teamRef.team], !compact && 'relative z-1')}>
+      <TeamToken team={teamRef.team} avatar={teamRef.avatar} glyph={teamRef.glyph} name={teamRef.name} size={32} />
       {compact ? null : (
         <span className="mt-0.5 max-w-20 truncate bg-(--team) px-1 text-[12px] leading-4 font-bold text-(--on-team) shadow-[0_0_0_2px_#141a26]">
-          {t.name ?? `Đội ${t.team}`}
+          {teamRef.name ?? `Đội ${teamRef.team}`}
         </span>
       )}
     </span>
@@ -47,7 +47,7 @@ export function BoardTile({ index, kind = 'normal', teams = [], activeTeam, high
   const has = teams.length > 0;
   const finish = kind === 'finish';
   const iconName = icon ?? TILE_ICON[kind];
-  const names = teams.map((t) => t.name ?? `Đội ${t.team}`).join(', ');
+  const names = teams.map((teamRef) => teamRef.name ?? `Đội ${teamRef.team}`).join(', ');
   const labelTop =
     labelPosition === 'bottom'
       ? has && !inside ? 'top-[calc(100%+44px)]' : finish ? 'top-[calc(100%+16px)]' : 'top-[calc(100%+10px)]'
@@ -75,16 +75,16 @@ export function BoardTile({ index, kind = 'normal', teams = [], activeTeam, high
       ) : null}
       {has && inside ? (
         <span className="absolute right-1 bottom-[5px] left-1 flex justify-center">
-          {teams.slice(0, teams.length > 3 ? 2 : 3).map((t) => (
-            <TeamToken key={t.team} team={t.team} avatar={t.avatar} glyph={t.glyph} name={t.name} size={24} className="-ml-1.5 first:ml-0" />
+          {teams.slice(0, teams.length > 3 ? 2 : 3).map((teamRef) => (
+            <TeamToken key={teamRef.team} team={teamRef.team} avatar={teamRef.avatar} glyph={teamRef.glyph} name={teamRef.name} size={24} className="-ml-1.5 first:ml-0" />
           ))}
           {teams.length > 3 ? <span className="ml-1 self-center text-[12px] leading-4 font-bold">+{teams.length - 2}</span> : null}
         </span>
       ) : null}
       {has && !inside ? (
         <span className="absolute top-[calc(100%-16px)] left-1/2 z-2 flex -translate-x-1/2 items-start">
-          {teams.map((t) => (
-            <Pawn key={t.team} t={t} compact={teams.length > 1 && t.team !== activeTeam} />
+          {teams.map((teamRef) => (
+            <Pawn key={teamRef.team} teamRef={teamRef} compact={teams.length > 1 && teamRef.team !== activeTeam} />
           ))}
         </span>
       ) : null}

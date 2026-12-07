@@ -4,12 +4,12 @@ import { GamePack, GameState, PlayerState } from '../game/types';
 import { generateToken } from './ids';
 import { RoomCommand, RoomTransport } from './types';
 
-export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
+export function createSupabaseTransport(supabaseClient: SupabaseClient): RoomTransport {
   async function ensureAuthUid(): Promise<string> {
-    const { data: sess } = await sb.auth.getSession();
+    const { data: sess } = await supabaseClient.auth.getSession();
     if (sess.session?.user?.id) return sess.session.user.id;
 
-    const { data, error } = await sb.auth.signInAnonymously();
+    const { data, error } = await supabaseClient.auth.signInAnonymously();
     if (error || !data.user) {
       throw new Error(error?.message ?? 'Không thể khởi tạo phiên ẩn danh Supabase.');
     }
@@ -21,18 +21,18 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
 
     async createRoom(params) {
       await ensureAuthUid(); // create_game_room stores auth.uid() as host_auth_uid
-      const { data, error } = await sb.rpc('create_game_room', {
+      const { data, error } = await supabaseClient.rpc('create_game_room', {
         p_code: params.code.toUpperCase(),
         p_host_token: params.hostToken,
         p_settings: params.initialState.settings,
         p_pack_snapshot: params.packSnapshot,
         p_current_turn: params.initialState,
-        p_teams: params.initialState.teams.map((t) => ({
-          name: t.name,
-          color: t.color,
-          tokenKey: t.tokenKey,
-          slogan: t.slogan,
-          turnOrder: t.turnOrder,
+        p_teams: params.initialState.teams.map((team) => ({
+          name: team.name,
+          color: team.color,
+          tokenKey: team.tokenKey,
+          slogan: team.slogan,
+          turnOrder: team.turnOrder,
         })),
       });
 
@@ -44,8 +44,7 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
       const roomId = String(roomRow.id);
       const stateWithId: GameState = { ...params.initialState, roomId };
 
-      // Sync the real roomId into the initial snapshot
-      await sb.rpc('host_commit_state', {
+      await supabaseClient.rpc('host_commit_state', {
         p_room_id: roomId,
         p_host_token: params.hostToken,
         p_expected_version: 1,
@@ -62,7 +61,7 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
     },
 
     async getRoom(code) {
-      const { data, error } = await sb.rpc('get_room_by_code', { p_code: code.trim().toUpperCase() });
+      const { data, error } = await supabaseClient.rpc('get_room_by_code', { p_code: code.trim().toUpperCase() });
       if (error || !data) return null;
       const row = data as Record<string, unknown>;
       return {
@@ -75,7 +74,7 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
     },
 
     async commitState(params) {
-      const { data, error } = await sb.rpc('host_commit_state', {
+      const { data, error } = await supabaseClient.rpc('host_commit_state', {
         p_room_id: params.roomId,
         p_host_token: params.hostToken,
         p_expected_version: params.expectedVersion,
@@ -97,7 +96,7 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
 
     async joinAsPlayer(params) {
       const authUid = await ensureAuthUid();
-      const { data, error } = await sb
+      const { data, error } = await supabaseClient
         .from('players')
         .insert({
           room_id: params.roomId,
@@ -124,7 +123,7 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
     },
 
     async kickPlayer(params) {
-      const { error } = await sb.rpc('host_kick_player', {
+      const { error } = await supabaseClient.rpc('host_kick_player', {
         p_room_id: params.roomId,
         p_host_token: params.hostToken,
         p_player_id: params.playerId,
@@ -134,7 +133,7 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
 
     async sendCommand(params) {
       const authUid = await ensureAuthUid();
-      const { error } = await sb.from('commands').insert({
+      const { error } = await supabaseClient.from('commands').insert({
         room_id: params.roomId,
         player_id: params.playerId,
         auth_uid: authUid,
@@ -148,7 +147,7 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
     },
 
     async fetchPendingCommands(roomId) {
-      const { data, error } = await sb
+      const { data, error } = await supabaseClient
         .from('commands')
         .select('*')
         .eq('room_id', roomId)
@@ -160,7 +159,7 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
     },
 
     subscribe(params) {
-      const channel = sb.channel(`room:${params.code.toUpperCase()}`, {
+      const channel = supabaseClient.channel(`room:${params.code.toUpperCase()}`, {
         config: { presence: { key: params.playerId ?? `host-${Date.now()}` } },
       });
 
@@ -171,8 +170,8 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
           (payload) => {
             const row = payload.new as Record<string, unknown>;
             if (row.current_turn) {
-              const st = row.current_turn as GameState;
-              params.onState({ ...st, stateVersion: Number(row.state_version ?? st.stateVersion) });
+              const turnState = row.current_turn as GameState;
+              params.onState({ ...turnState, stateVersion: Number(row.state_version ?? turnState.stateVersion) });
             }
           }
         )
@@ -190,14 +189,14 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
           { event: '*', schema: 'public', table: 'players', filter: `room_id=eq.${params.roomId}` },
           async () => {
             if (!params.onPlayersChange) return;
-            const { data } = await sb.from('players').select('id, name, role, team_key').eq('room_id', params.roomId);
+            const { data } = await supabaseClient.from('players').select('id, name, role, team_key').eq('room_id', params.roomId);
             if (data) {
               params.onPlayersChange(
-                data.map((p) => ({
-                  id: String(p.id),
-                  teamId: p.team_key ? String(p.team_key) : null,
-                  name: String(p.name),
-                  role: (p.role as PlayerState['role']) ?? 'advisor',
+                data.map((row) => ({
+                  id: String(row.id),
+                  teamId: row.team_key ? String(row.team_key) : null,
+                  name: String(row.name),
+                  role: (row.role as PlayerState['role']) ?? 'advisor',
                   isOnline: true,
                 }))
               );
@@ -216,7 +215,7 @@ export function createSupabaseTransport(sb: SupabaseClient): RoomTransport {
         });
 
       return () => {
-        void sb.removeChannel(channel);
+        void supabaseClient.removeChannel(channel);
       };
     },
   };

@@ -8,7 +8,7 @@ export function useWakeLock(enabled = true): void {
     const acquire = () => {
       if (document.visibilityState !== 'visible') return;
       navigator.wakeLock.request('screen').then(
-        (l) => (lock = l),
+        (sentinel) => (lock = sentinel),
         () => undefined, // denied (battery saver, no user gesture yet): the game still works
       );
     };

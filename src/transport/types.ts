@@ -27,7 +27,7 @@ export interface SubscribeArgs {
   code: string;
   playerId?: string;
   onState: (state: GameState) => void;
-  onCommand?: (cmd: RoomCommand) => void;
+  onCommand?: (command: RoomCommand) => void;
   onPlayersChange?: (players: PlayerState[]) => void;
   onPresenceChange?: (onlinePlayerIds: Set<string>) => void;
 }

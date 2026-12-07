@@ -1,8 +1,8 @@
 // Christmas pack "Đường Đến Bết-lê-hem" as plain data (system design 8.4). Assets live in public/packs/giang-sinh/.
 import { GamePack, TileDef, TileType } from '../../types';
 
-const A = '/packs/giang-sinh/';
-const AV = A + 'avatars/';
+const PACK_ASSETS = '/packs/giang-sinh/';
+const AVATAR_ASSETS = PACK_ASSETS + 'avatars/';
 
 // Zones (GDD 8.4) with tile names per kind, used in turn so long boards repeat names.
 const ZONES = [
@@ -53,18 +53,18 @@ const FIXED_NAMES: Partial<Record<TileType, string>> = { start: 'Na-xa-rét', ga
 
 /** One pattern per zone: S start, 1-3 point tile (+stars), C chance, X challenge, R room event, N rest, G gate, F finish. */
 function board(zonePatterns: string[]): TileDef[] {
-  return zonePatterns.flatMap((pattern, z) => {
-    const zone = ZONES[z];
+  return zonePatterns.flatMap((pattern, zoneIndex) => {
+    const zone = ZONES[zoneIndex];
     const used: Record<string, number> = {};
     const nameFor = (type: keyof typeof zone.names) => {
       const list = zone.names[type];
       used[type] = (used[type] ?? 0) + 1;
       return list[(used[type] - 1) % list.length];
     };
-    return [...pattern].map((c): TileDef => {
-      if (c >= '1' && c <= '3') return { type: 'point', name: nameFor('point'), value: Number(c), zone: zone.id };
-      const type = CODES[c];
-      if (!type) throw new Error(`Unknown tile code: ${c}`);
+    return [...pattern].map((code): TileDef => {
+      if (code >= '1' && code <= '3') return { type: 'point', name: nameFor('point'), value: Number(code), zone: zone.id };
+      const type = CODES[code];
+      if (!type) throw new Error(`Unknown tile code: ${code}`);
       if (type === 'rest') return { type, name: nameFor('rest'), value: 1, zone: zone.id };
       const fixed = FIXED_NAMES[type];
       return { type, name: fixed ?? nameFor(type as keyof typeof zone.names), zone: zone.id };
@@ -79,11 +79,11 @@ export const CHRISTMAS_PACK: GamePack = {
   description: 'Hành trình của các đoàn về Bết-lê-hem để tìm thấy con trẻ nằm trong máng cỏ.',
   defaultTheme: 'christmas',
   themeSwitch: null,
-  heroArt: { christmas: A + 'hero-dark.png' },
-  boardScene: A + 'board-scene.png',
-  boardPattern: { christmas: A + 'pattern-stars-dark.png' },
+  heroArt: { christmas: PACK_ASSETS + 'hero-dark.png' },
+  boardScene: PACK_ASSETS + 'board-scene.png',
+  boardPattern: { christmas: PACK_ASSETS + 'pattern-stars-dark.png' },
   start: { label: 'Na-xa-rét' },
-  finish: { label: 'Bết-lê-hem', icon: A + 'finish-stable.png' },
+  finish: { label: 'Bết-lê-hem', icon: PACK_ASSETS + 'finish-stable.png' },
   leadGlyph: null,
   labels: { team: 'Đoàn', points: 'Ngôi sao', chance: 'Cơ hội', challenge: 'Thử thách', roomEvent: 'Cả phòng' },
   cards: { chanceTitle: 'Cơ hội', challengeTitle: 'Thử thách' },
@@ -140,31 +140,31 @@ export const CHRISTMAS_PACK: GamePack = {
   ],
   // Pack characters first (they back the presets), then the wider Bible set.
   avatarLibrary: [
-    { key: 'shepherd', name: 'Kẻ chăn chiên', src: AV + 'shepherd.png' },
-    { key: 'magi', name: 'Thầy bác sĩ', src: AV + 'magi.png' },
-    { key: 'angel', name: 'Thiên sứ', src: AV + 'angel.png' },
-    { key: 'travelers', name: 'Giô-sép & Ma-ri', src: AV + 'travelers.png' },
-    { key: 'simeon', name: 'Si-mê-ôn', src: AV + 'simeon.png' },
-    { key: 'anna', name: 'An-ne', src: AV + 'anna.png' },
-    { key: 'ma-ri', name: 'Ma-ri', src: AV + 'ma-ri.png' },
-    { key: 'gio-sep', name: 'Giô-sép', src: AV + 'gio-sep.png' },
-    { key: 'e-li-sa-bet', name: 'Ê-li-sa-bét', src: AV + 'e-li-sa-bet.png' },
-    { key: 'xa-cha-ri', name: 'Xa-cha-ri', src: AV + 'xa-cha-ri.png' },
-    { key: 'giang-bap-tit', name: 'Giăng Báp-tít', src: AV + 'giang-bap-tit.png' },
-    { key: 'phi-e-ro', name: 'Phi-e-rơ', src: AV + 'phi-e-ro.png' },
-    { key: 'giang', name: 'Giăng', src: AV + 'giang.png' },
-    { key: 'gia-co', name: 'Gia-cơ', src: AV + 'gia-co.png' },
-    { key: 'anh-re', name: 'Anh-rê', src: AV + 'anh-re.png' },
-    { key: 'tho-ma', name: 'Thô-ma', src: AV + 'tho-ma.png' },
-    { key: 'ma-thi-o', name: 'Ma-thi-ơ', src: AV + 'ma-thi-o.png' },
-    { key: 'phao-lo', name: 'Phao-lô', src: AV + 'phao-lo.png' },
-    { key: 'moi-se', name: 'Môi-se', src: AV + 'moi-se.png' },
-    { key: 'da-vit', name: 'Đa-vít', src: AV + 'da-vit.png' },
-    { key: 'da-ni-en', name: 'Đa-ni-ên', src: AV + 'da-ni-en.png' },
-    { key: 'e-li', name: 'Ê-li', src: AV + 'e-li.png' },
-    { key: 'e-xo-te', name: 'Ê-xơ-tê', src: AV + 'e-xo-te.png' },
-    { key: 'ru-to', name: 'Ru-tơ', src: AV + 'ru-to.png' },
-    { key: 'gio-sue', name: 'Giô-suê', src: AV + 'gio-sue.png' },
-    { key: 'no-e', name: 'Nô-ê', src: AV + 'no-e.png' },
+    { key: 'shepherd', name: 'Kẻ chăn chiên', src: AVATAR_ASSETS + 'shepherd.png' },
+    { key: 'magi', name: 'Thầy bác sĩ', src: AVATAR_ASSETS + 'magi.png' },
+    { key: 'angel', name: 'Thiên sứ', src: AVATAR_ASSETS + 'angel.png' },
+    { key: 'travelers', name: 'Giô-sép & Ma-ri', src: AVATAR_ASSETS + 'travelers.png' },
+    { key: 'simeon', name: 'Si-mê-ôn', src: AVATAR_ASSETS + 'simeon.png' },
+    { key: 'anna', name: 'An-ne', src: AVATAR_ASSETS + 'anna.png' },
+    { key: 'ma-ri', name: 'Ma-ri', src: AVATAR_ASSETS + 'ma-ri.png' },
+    { key: 'gio-sep', name: 'Giô-sép', src: AVATAR_ASSETS + 'gio-sep.png' },
+    { key: 'e-li-sa-bet', name: 'Ê-li-sa-bét', src: AVATAR_ASSETS + 'e-li-sa-bet.png' },
+    { key: 'xa-cha-ri', name: 'Xa-cha-ri', src: AVATAR_ASSETS + 'xa-cha-ri.png' },
+    { key: 'giang-bap-tit', name: 'Giăng Báp-tít', src: AVATAR_ASSETS + 'giang-bap-tit.png' },
+    { key: 'phi-e-ro', name: 'Phi-e-rơ', src: AVATAR_ASSETS + 'phi-e-ro.png' },
+    { key: 'giang', name: 'Giăng', src: AVATAR_ASSETS + 'giang.png' },
+    { key: 'gia-co', name: 'Gia-cơ', src: AVATAR_ASSETS + 'gia-co.png' },
+    { key: 'anh-re', name: 'Anh-rê', src: AVATAR_ASSETS + 'anh-re.png' },
+    { key: 'tho-ma', name: 'Thô-ma', src: AVATAR_ASSETS + 'tho-ma.png' },
+    { key: 'ma-thi-o', name: 'Ma-thi-ơ', src: AVATAR_ASSETS + 'ma-thi-o.png' },
+    { key: 'phao-lo', name: 'Phao-lô', src: AVATAR_ASSETS + 'phao-lo.png' },
+    { key: 'moi-se', name: 'Môi-se', src: AVATAR_ASSETS + 'moi-se.png' },
+    { key: 'da-vit', name: 'Đa-vít', src: AVATAR_ASSETS + 'da-vit.png' },
+    { key: 'da-ni-en', name: 'Đa-ni-ên', src: AVATAR_ASSETS + 'da-ni-en.png' },
+    { key: 'e-li', name: 'Ê-li', src: AVATAR_ASSETS + 'e-li.png' },
+    { key: 'e-xo-te', name: 'Ê-xơ-tê', src: AVATAR_ASSETS + 'e-xo-te.png' },
+    { key: 'ru-to', name: 'Ru-tơ', src: AVATAR_ASSETS + 'ru-to.png' },
+    { key: 'gio-sue', name: 'Giô-suê', src: AVATAR_ASSETS + 'gio-sue.png' },
+    { key: 'no-e', name: 'Nô-ê', src: AVATAR_ASSETS + 'no-e.png' },
   ],
 };

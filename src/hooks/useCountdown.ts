@@ -11,7 +11,7 @@ export function useCountdown(state: GameState | null): number | null {
 
   useEffect(() => {
     if (deadline == null || paused) return;
-    const id = window.setInterval(() => setTick((t) => t + 1), 250);
+    const id = window.setInterval(() => setTick((tick) => tick + 1), 250);
     return () => window.clearInterval(id);
   }, [deadline, paused]);
 

@@ -7,7 +7,7 @@ export function useQrDataUrl(text: string, size = 240): string | null {
   useEffect(() => {
     let cancelled = false;
     QRCode.toDataURL(text, { width: size, margin: 1 }).then(
-      (u) => !cancelled && setUrl(u),
+      (dataUrl) => !cancelled && setUrl(dataUrl),
       () => !cancelled && setUrl(null),
     );
     return () => {

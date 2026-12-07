@@ -35,7 +35,7 @@ export function Lobby() {
         <Panel title="Các đoàn" icon="users">
           <div className="grid gap-3">
             {state.teams.map((team) => {
-              const players = state.players.filter((p) => p.teamId === team.id);
+              const players = state.players.filter((player) => player.teamId === team.id);
               return (
                 <div key={team.id}>
                   <div className="flex items-center gap-2">
@@ -50,7 +50,7 @@ export function Lobby() {
                         team={team.color}
                         value={editing.draft}
                         library={pack.avatarLibrary}
-                        taken={new Set(state.teams.filter((t) => t.id !== team.id).map((t) => t.tokenKey))}
+                        taken={new Set(state.teams.filter((other) => other.id !== team.id).map((other) => other.tokenKey))}
                         onChange={(draft) => setEditing({ teamId: team.id, draft })}
                       />
                       <div className="flex gap-2">
@@ -60,11 +60,11 @@ export function Lobby() {
                     </div>
                   ) : null}
                   <ul className="m-0 mt-1 list-none pl-4">
-                    {players.map((p) => (
-                      <li key={p.id} className="flex items-center gap-2 text-body">
-                        <span className={p.isOnline ? 'text-grass-ink' : 'text-ink-muted'}>{p.isOnline ? '●' : '○'}</span>
-                        <span className="flex-1">{p.name}</span>
-                        <Button variant="danger" onClick={() => kick(p.id)}>Mời ra</Button>
+                    {players.map((player) => (
+                      <li key={player.id} className="flex items-center gap-2 text-body">
+                        <span className={player.isOnline ? 'text-grass-ink' : 'text-ink-muted'}>{player.isOnline ? '●' : '○'}</span>
+                        <span className="flex-1">{player.name}</span>
+                        <Button variant="danger" onClick={() => kick(player.id)}>Mời ra</Button>
                       </li>
                     ))}
                   </ul>

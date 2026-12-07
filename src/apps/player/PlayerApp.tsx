@@ -26,8 +26,8 @@ export function PlayerApp({ code }: { code: string }) {
         </CenterMessage>
       );
 
-    const me = room.state.players.find((p) => p.id === session.playerId) ?? null;
-    const myTeam = room.state.teams.find((t) => t.id === session.teamId) ?? null;
+    const me = room.state.players.find((player) => player.id === session.playerId) ?? null;
+    const myTeam = room.state.teams.find((team) => team.id === session.teamId) ?? null;
     return (
       <PlayerContext.Provider value={{ state: room.state, pack: room.pack, me, myTeam, sendCommand, leave }}>
         {room.state.phase === 'LOBBY' ? <Lobby /> : <Play />}
