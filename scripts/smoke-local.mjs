@@ -1,5 +1,5 @@
 // Browser smoke test in Local mode: starts Vite and a visible Edge window, then plays one game with
-// host + one phone + display tabs over CDP (3 teams, 36 tiles). The host steers landings so chance cards,
+// host + display + two phones (a third joins and is kicked) over CDP (3 teams, 36 tiles); the host reloads mid-game. The host steers landings so chance cards,
 // challenges, both room event kinds and the final question all get played, and checks pause, skip while
 // paused, undo and a double click. Logs every step; stops everything if stuck for 60s.
 // Usage: node scripts/smoke-local.mjs   (env: SMOKE_STEP_MS=1200 slows/speeds up each step)
@@ -121,7 +121,8 @@ const waitFor = async (tab, expr, what, ms = 15000) => {
 
 // --- lobby -----------------------------------------------------------------------------------
 const host = await openTab('host', `${base}/#host`);
-await waitFor(host, `__has('Tạo phòng')`, 'host setup screen');
+// Long wait: on a cold cache Vite optimizes dependencies before the first page loads.
+await waitFor(host, `__has('Tạo phòng')`, 'host setup screen', 50_000);
 await host.evaluate(`__click('^3$')`);
 await host.evaluate(`__click('^36 ô$')`);
 await sleep(STEP_MS);
@@ -131,21 +132,31 @@ const code = (await host.evaluate(`location.hash`)).split('=')[1];
 log(`room created: ${code}`);
 const readGameState = () => host.evaluate(`__room(${JSON.stringify(code)})?.gameState`);
 
-const phone = await openTab('phone', `${base}/#player=${code}`);
-await waitFor(phone, `document.querySelectorAll('input').length > 0`, 'phone join form');
-await phone.evaluate(`__set('Tên của bạn', 'An')`);
-await sleep(STEP_MS);
-await waitFor(phone, `__has('^Tiếp$')`, 'phone "Tiếp" button');
-await phone.evaluate(`__click('^Tiếp$')`);
-await waitFor(phone, `__has('Đoàn')`, 'phone team list');
-await sleep(STEP_MS);
-const myTeam = await phone.evaluate(`(() => { const button = __match('Đoàn'); button.click(); return button.textContent.trim(); })()`);
-log(`phone joined: ${myTeam}`);
-await waitFor(phone, `__text().includes('Rời phòng') || __text().includes('chờ')`, 'phone lobby');
+/** Opens a phone tab, joins as `name` into the team at `teamIndex` of the Chọn đoàn list. */
+async function joinPhone(name, teamIndex) {
+  const tab = await openTab(`phone ${name}`, `${base}/#player=${code}`);
+  await waitFor(tab, `document.querySelectorAll('input').length > 0`, `${name}: join form`);
+  await tab.evaluate(`__set('Tên của bạn', ${JSON.stringify(name)})`);
+  await waitFor(tab, `__has('^Tiếp$')`, `${name}: "Tiếp" button`);
+  await tab.evaluate(`__click('^Tiếp$')`);
+  await waitFor(tab, `__text().includes('Chọn đoàn')`, `${name}: team list`);
+  const team = await tab.evaluate(`(() => { const button = __buttons().filter((candidate) => candidate.textContent.trim() !== 'Quay lại')[${teamIndex}]; button.click(); return button.textContent.trim(); })()`);
+  await waitFor(tab, `__text().includes('Rời phòng') || __text().includes('chờ')`, `${name}: lobby`);
+  log(`${name} joined ${team}`);
+  return { name, tab };
+}
 
+const phones = [await joinPhone('An', 0), await joinPhone('Bình', 1)];
+const kicked = await joinPhone('Xuyến', 2);
 await openTab('display', `${base}/#display=${code}`);
 await host.focus();
-await waitFor(host, `__text().includes('An')`, 'host sees player An');
+await waitFor(host, `['An', 'Bình', 'Xuyến'].every((name) => __text().includes(name))`, 'host sees An, Bình, Xuyến');
+
+// Kick Xuyến: the host list drops the player and that phone goes back to the join form.
+await host.evaluate(`(() => { const row = [...document.querySelectorAll('li')].find((item) => item.textContent.includes('Xuyến')); row.querySelector('button').click(); })()`);
+await waitFor(host, `!__text().includes('Xuyến')`, 'host list without Xuyến');
+await waitFor(kicked.tab, `__text().includes('Tên của bạn')`, 'Xuyến back on the join form');
+log('✓ kick: Xuyến removed and back on the join form');
 await sleep(STEP_MS);
 
 // A click alone proves nothing: confirm the room really left LOBBY.
@@ -168,7 +179,7 @@ const boardTypes = await host.evaluate(`(async () => {
 if (!Array.isArray(boardTypes)) await fail('could not load the board in the host tab');
 log(`board: ${boardTypes.length} tiles`);
 
-const MUST_COVER = ['chance card', 'challenge', 'room activity', 'room quiz', 'final question', 'pause + resume', 'skip question while paused', 'undo', 'double-click Lượt kế'];
+const MUST_COVER = ['chance card', 'challenge', 'room activity', 'room quiz', 'final question', 'pause + resume', 'skip question while paused', 'undo', 'double-click Lượt kế', 'host reload', 'An acted', 'Bình acted'];
 const MAX_TURNS = 60;
 const covered = new Set();
 const cover = (name) => { if (!covered.has(name)) { covered.add(name); log(`✓ covered: ${name}`); } };
@@ -247,6 +258,46 @@ async function doubleClickNextTurn(gameState) {
   cover('double-click Lượt kế');
 }
 
+/** Mid-game reload: the host must come back on the control screen, same turn, and keep running the game. */
+async function reloadHost(gameState) {
+  const turnBefore = gameState.turn.turnNumber;
+  await host.evaluate('location.reload()');
+  await sleep(1000);
+  await waitFor(host, `__text().includes('Trọng tài')`, 'host control screen after reload', 30_000);
+  const after = await readGameState();
+  if (after.turn?.turnNumber !== turnBefore) await fail(`host reload moved the game from turn ${turnBefore} to ${after.turn?.turnNumber}`);
+  log(`host reloaded in ${gameState.phase}, back on turn ${turnBefore} (${after.phase})`);
+  cover('host reload');
+}
+
+/** One action by this phone if it has one to do; true when it acted. */
+async function phoneStep({ name, tab }) {
+  const text = await tab.evaluate(`__text()`);
+  const done = (job, line) => { acted.add(`${name} ${job}`); log(`${name}: ${line}`); cover(`${name} acted`); return true; };
+  if (await tab.evaluate(`__has('^Vừa$')`)) {
+    await tab.focus();
+    await tab.evaluate(`__click('^Vừa$')`);
+    return done('choose', 'chose Vừa');
+  }
+  if ((await tab.evaluate(`__has('Chốt')`)) || text.includes('Bàn với đoàn')) {
+    await tab.focus();
+    await tab.evaluate(`[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'B')?.click()`);
+    await sleep(300);
+    // The other phone's turn shows "Bàn với đoàn" without a Chốt button: not an action, let the loop go on.
+    return (await tab.evaluate(`__click('Chốt')`)) ? done('answer', 'answered B') : false;
+  }
+  if (await tab.evaluate(`__has('Dẫn lối')`)) {
+    await tab.focus();
+    await tab.evaluate(`__click('Dẫn lối')`);
+    return done('roll', 'rolled');
+  }
+  if (text.includes('Chọn đoàn để đổi chỗ')) {
+    await tab.evaluate(`[...document.querySelectorAll('main button')].at(-1)?.click()`);
+    return done('swap', 'picked swap target');
+  }
+  return false;
+}
+
 const acted = new Set();
 let seen = '';
 let lastCalled = false;
@@ -286,34 +337,18 @@ for (let loop = 0; loop < 3000; loop++) {
     continue;
   }
 
-  const phoneText = await phone.evaluate(`__text()`);
-  if (await phone.evaluate(`__has('^Vừa$')`)) {
-    await phone.focus();
-    await phone.evaluate(`__click('^Vừa$')`);
-    acted.add('choose'); log('phone: chose Vừa');
-    continue;
-  }
-  if ((await phone.evaluate(`__has('Chốt')`)) || phoneText.includes('Bàn với đoàn')) {
-    await phone.focus();
-    await phone.evaluate(`[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'B')?.click()`);
-    await sleep(300);
-    if (await phone.evaluate(`__click('Chốt')`)) { acted.add('answer'); log('phone: answered B'); }
-    continue;
-  }
-  if (await phone.evaluate(`__has('Dẫn lối')`)) {
-    await phone.focus();
-    await phone.evaluate(`__click('Dẫn lối')`);
-    acted.add('roll'); log('phone: rolled');
-    continue;
-  }
-  if (phoneText.includes('Chọn đoàn để đổi chỗ')) {
-    await phone.evaluate(`[...document.querySelectorAll('main button')].at(-1)?.click()`);
-    acted.add('swap'); log('phone: picked swap target');
+  if (!covered.has('host reload') && (turn?.turnNumber ?? 0) >= 3 && ['CHOOSE_DIFFICULTY', 'RESOLVE_TILE'].includes(gameState.phase)) {
+    await reloadHost(gameState);
     continue;
   }
 
-  // Host covers everything else, standing in for teams without players.
-  const phoneTurn = phoneText.includes('Lượt của đoàn mình');
+  let phoneActed = false;
+  for (const phone of phones) if ((phoneActed = await phoneStep(phone))) break;
+  if (phoneActed) continue;
+
+  // Host covers everything else, standing in for the team without players.
+  const phoneTexts = await Promise.all(phones.map(({ tab }) => tab.evaluate(`__text()`)));
+  const phoneTurn = phoneTexts.some((text) => text.includes('Lượt của đoàn mình'));
   const order = ['Công bố', 'Lượt kế', 'Áp dụng thẻ', '^Đạt', 'Hoàn thành', 'Mở câu hỏi toàn phòng', 'Mở trả lời', 'Chọn thay: Dễ', 'Nhập thay: B', 'Dẫn lối thay', 'Đổi với'];
   for (const pattern of order) {
     if (phoneTurn && /thay/.test(pattern)) continue;
@@ -326,7 +361,8 @@ for (let loop = 0; loop < 3000; loop++) {
     }
   }
   // Every branch seen, or out of turns: call the last round so the game ends.
-  const isDone = MUST_COVER.every((name) => covered.has(name)) && acted.has('choose') && acted.has('answer') && acted.has('roll');
+  const everyPhoneDidEveryJob = phones.every(({ name }) => ['choose', 'answer', 'roll'].every((job) => acted.has(`${name} ${job}`)));
+  const isDone = MUST_COVER.every((name) => covered.has(name)) && everyPhoneDidEveryJob;
   if (!lastCalled && (isDone || (turn?.turnNumber ?? 0) >= MAX_TURNS) && (await host.evaluate(`__click('Vòng cuối')`))) {
     lastCalled = true;
     log(`host: called last round${isDone ? '' : ` (turn cap ${MAX_TURNS} hit)`}`);
@@ -336,7 +372,7 @@ for (let loop = 0; loop < 3000; loop++) {
 const gameState = await readGameState();
 if (gameState?.phase !== 'GAME_OVER') await fail(`game did not reach GAME_OVER (phase ${gameState?.phase})`);
 const missing = MUST_COVER.filter((name) => !covered.has(name));
-log(`✓ GAME_OVER reached; phone acted in: ${[...acted].join(', ') || 'nothing'}`);
+log(`✓ GAME_OVER reached; phones acted: ${[...acted].join(', ') || 'nothing'}`);
 console.log(`  covered: ${[...covered].join(', ')}`);
 console.log(`  NOT covered: ${missing.join(', ') || 'none'}`);
 console.log(`  host refusals shown: ${[...hostRefusals].join(' | ') || 'none'}`);
