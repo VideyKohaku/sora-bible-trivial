@@ -46,9 +46,9 @@ export function applyChance(state: GameState, ctx: EngineContext): GameState {
   const card = ctx.pack.chanceCards.find((candidate) => candidate.id === turn.chanceCardId) ?? reject(`Unknown card ${turn.chanceCardId}`);
   const teamId = turn.teamId;
   let next = state;
-  let blocked = false;
 
   for (const effect of card.effects) {
+    let blocked = false;
     switch (effect.type) {
       case 'move':
         if (effect.steps < 0) [next, blocked] = blockedByShield(next, teamId);

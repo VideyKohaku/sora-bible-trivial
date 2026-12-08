@@ -14,11 +14,11 @@ const AUTOMATIC = { automatic: true };
 /**
  * Advances phases that have a deadline or a fixed animation (system design 9.3).
  * REVEAL, CHALLENGE judging and room events always wait for the host.
- * Each state version schedules at most one action; any new state cancels it.
+ * Keyed on what the timers depend on, not stateVersion: a roster sync or a score fix mid-phase must not restart them.
  */
 export function useAutoAdvance(state: GameState | null, dispatch: HostDispatch): void {
   const now = useServerClock();
-  const version = state?.stateVersion;
+  const scheduleKey = state && [state.roomId, state.phase, state.turn?.turnNumber, state.phaseDeadline, state.gameStartedAt, state.finalRound].join('|');
 
   useEffect(() => {
     if (!state || state.paused) return;
@@ -38,7 +38,6 @@ export function useAutoAdvance(state: GameState | null, dispatch: HostDispatch):
       at(state.gameStartedAt + limit * 60_000 - now(), () => void dispatch({ type: 'END_BY_TIME_LIMIT' }, AUTOMATIC));
 
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-    // One schedule per committed state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, state?.paused]);
+  }, [scheduleKey, state?.paused]);
 }

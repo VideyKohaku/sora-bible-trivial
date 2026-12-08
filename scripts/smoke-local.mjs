@@ -1,5 +1,7 @@
 // Browser smoke test in Local mode: starts Vite and a visible Edge window, then plays one game with
-// host + one phone + display tabs over CDP. Logs every step; stops everything if stuck for 60s.
+// host + one phone + display tabs over CDP (3 teams, 36 tiles). The host steers landings so chance cards,
+// challenges, both room event kinds and the final question all get played, and checks pause, skip while
+// paused, undo and a double click. Logs every step; stops everything if stuck for 60s.
 // Usage: node scripts/smoke-local.mjs   (env: SMOKE_STEP_MS=1200 slows/speeds up each step)
 import { spawn, execSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
@@ -120,6 +122,8 @@ const waitFor = async (tab, expr, what, ms = 15000) => {
 // --- lobby -----------------------------------------------------------------------------------
 const host = await openTab('host', `${base}/#host`);
 await waitFor(host, `__has('Tạo phòng')`, 'host setup screen');
+await host.evaluate(`__click('^3$')`);
+await host.evaluate(`__click('^36 ô$')`);
 await sleep(STEP_MS);
 await host.evaluate(`__click('Tạo phòng')`);
 await waitFor(host, `location.hash.startsWith('#host=')`, 'room created');
@@ -155,15 +159,132 @@ for (let attempt = 1; ; attempt++) {
 }
 
 // --- play ------------------------------------------------------------------------------------
+// Vite serves the TS sources, so the page can build the same board the engine uses.
+const boardTypes = await host.evaluate(`(async () => {
+  const { buildBoard } = await import('/src/game/engine/board.ts');
+  const { CHRISTMAS_PACK } = await import('/src/game/content/packs/christmas.ts');
+  return buildBoard(CHRISTMAS_PACK, __room(${JSON.stringify(code)}).gameState.settings.boardLength).map((tile) => tile.type);
+})()`);
+if (!Array.isArray(boardTypes)) await fail('could not load the board in the host tab');
+log(`board: ${boardTypes.length} tiles`);
+
+const MUST_COVER = ['chance card', 'challenge', 'room activity', 'room quiz', 'final question', 'pause + resume', 'skip question while paused', 'undo', 'double-click Lượt kế'];
+const MAX_TURNS = 60;
+const covered = new Set();
+const cover = (name) => { if (!covered.has(name)) { covered.add(name); log(`✓ covered: ${name}`); } };
+const hostRefusals = new Set();
+
+const clickHost = async (pattern) => {
+  await host.focus();
+  return host.evaluate(`__click(${JSON.stringify(pattern)})`);
+};
+const waitState = (predicate, what) => waitFor(host, `(${predicate})(__room(${JSON.stringify(code)})?.gameState)`, what);
+
+/** The tile type the active team should land on next, so every branch gets played. */
+const nextSteerType = () => {
+  if (!covered.has('room activity') || !covered.has('room quiz')) return 'room';
+  if (!covered.has('challenge')) return 'challenge';
+  if (!covered.has('chance card')) return 'chance';
+  if (!covered.has('final question')) return 'gate';
+  return null;
+};
+
+/** During MOVE: pause, walk the active team to the nearest tile of `type` with the host's ±1 ô buttons, resume. */
+async function steer(gameState, type) {
+  const teamIndex = gameState.activeTeamIndex;
+  const from = gameState.teams[teamIndex].position;
+  const target = boardTypes
+    .map((tileType, index) => (tileType === type ? index : -1))
+    .filter((index) => index >= 0)
+    .sort((a, b) => Math.abs(a - from) - Math.abs(b - from))[0];
+  if (target == null || target === from) return;
+  await clickHost('^Tạm dừng$');
+  await waitState('(state) => state.paused', 'game paused for steering');
+  if ((await readGameState()).phase !== 'MOVE') { await clickHost('^Tiếp tục$'); return; }
+  cover('pause + resume');
+  const label = target > from ? '+1 ô' : '−1 ô';
+  for (let position = from; position !== target; position += Math.sign(target - from)) {
+    await host.evaluate(`[...document.querySelectorAll('button')].filter((button) => button.textContent.trim() === ${JSON.stringify(label)})[${teamIndex}].click()`);
+    await waitState(`(state) => state.teams[${teamIndex}].position === ${position + Math.sign(target - from)}`, `team moved to ${position + Math.sign(target - from)}`);
+    await sleep(150);
+  }
+  await clickHost('^Tiếp tục$');
+  await waitState('(state) => !state.paused', 'game resumed after steering');
+  log(`host: steered team ${teamIndex + 1} from tile ${from} to ${target} (${type})`);
+}
+
+/** In READ: pause, swap the question, check the new reading time waits for the resume. */
+async function skipWhilePaused(gameState) {
+  const questionId = gameState.turn.question.id;
+  await clickHost('^Tạm dừng$');
+  await waitState('(state) => state.paused', 'game paused in READ');
+  if (!(await clickHost('Đổi câu'))) { await clickHost('^Tiếp tục$'); return; }
+  await waitState(`(state) => state.turn.question.id !== ${JSON.stringify(questionId)}`, 'question swapped while paused');
+  const skipped = await readGameState();
+  if (skipped.phaseDeadline !== null || !(skipped.pausedRemainingMs > 0)) await fail(`skip while paused left the clock running (deadline ${skipped.phaseDeadline}, remaining ${skipped.pausedRemainingMs})`);
+  await clickHost('^Tiếp tục$');
+  await waitState('(state) => !state.paused && state.phaseDeadline != null', 'timer back after resume');
+  cover('skip question while paused');
+}
+
+/** Right after Công bố: undo must bring the question back unrevealed. */
+async function undoReveal() {
+  await waitState('(state) => state.turn?.correctAnswerIndex != null', 'answer revealed');
+  await clickHost('Hoàn tác');
+  await waitState(`(state) => state.phase === 'REVEAL' && state.turn.correctAnswerIndex == null`, 'reveal undone');
+  cover('undo');
+}
+
+/** Two clicks on one Lượt kế button must advance exactly one turn, with no refusal shown. */
+async function doubleClickNextTurn(gameState) {
+  const before = gameState.turn.turnNumber;
+  await host.focus();
+  await host.evaluate(`(() => { const button = __match('Lượt kế'); button.click(); button.click(); })()`);
+  await sleep(1500);
+  const after = (await readGameState()).turn?.turnNumber;
+  if (after !== before + 1) await fail(`double-click Lượt kế went from turn ${before} to ${after}`);
+  if ((await host.evaluate(`__text()`)).includes('Không thực hiện được')) await fail('double-click Lượt kế showed a refusal');
+  cover('double-click Lượt kế');
+}
+
 const acted = new Set();
 let seen = '';
 let lastCalled = false;
-for (let loop = 0; loop < 2000; loop++) {
+let steeredTurn = 0;
+let revealClicks = 0;
+for (let loop = 0; loop < 3000; loop++) {
   await sleep(STEP_MS);
   const gameState = await readGameState();
-  const key = `${gameState?.phase} turn ${gameState?.turn?.turnNumber ?? '-'}`;
+  const turn = gameState?.turn;
+  const key = `${gameState?.phase} turn ${turn?.turnNumber ?? '-'}${turn?.isRoomQuiz ? ' (room quiz)' : ''}${turn?.isFinal ? ' (final)' : ''}${turn?.isBonus ? ' (bonus)' : ''}`;
   if (key !== seen) { seen = key; log(`phase: ${key}`); }
   if (gameState?.phase === 'GAME_OVER') break;
+
+  if (gameState?.phase === 'CHANCE_CARD') cover('chance card');
+  if (turn?.awaitingSwapTarget) cover('swap target (bonus)');
+  if (turn?.isBonus) cover('bonus question (bonus)');
+  if (gameState?.phase === 'CHALLENGE') cover('challenge');
+  if (turn?.isFinal) cover('final question');
+  if (turn?.isRoomQuiz && turn.correctAnswerIndex != null && turn.roomEventAnswers.length > 0) cover('room quiz');
+
+  const hostText = await host.evaluate(`__text()`);
+  const refusal = hostText.match(/Không thực hiện được[^\n]*/)?.[0];
+  if (refusal && !hostRefusals.has(refusal)) { hostRefusals.add(refusal); log(`host showed: ${refusal}`); }
+
+  const steerType = nextSteerType();
+  if (gameState?.phase === 'MOVE' && steerType && steeredTurn !== turn.turnNumber) {
+    steeredTurn = turn.turnNumber;
+    await steer(gameState, steerType);
+    continue;
+  }
+  if (gameState?.phase === 'READ' && turn?.question && !turn.isRoomQuiz && !covered.has('skip question while paused')) {
+    await skipWhilePaused(gameState);
+    continue;
+  }
+  if (gameState?.phase === 'REVEAL' && turn?.correctAnswerIndex != null && !turn.isRoomQuiz && !covered.has('double-click Lượt kế') && (await host.evaluate(`__has('Lượt kế')`))) {
+    await doubleClickNextTurn(gameState);
+    continue;
+  }
 
   const phoneText = await phone.evaluate(`__text()`);
   if (await phone.evaluate(`__has('^Vừa$')`)) {
@@ -197,24 +318,30 @@ for (let loop = 0; loop < 2000; loop++) {
   for (const pattern of order) {
     if (phoneTurn && /thay/.test(pattern)) continue;
     if (await host.evaluate(`__has(${JSON.stringify(pattern)})`)) {
-      await host.focus();
-      await host.evaluate(`__click(${JSON.stringify(pattern)})`);
+      await clickHost(pattern);
       log(`host: ${pattern.replace('^', '')}`);
+      if (pattern === 'Hoàn thành') cover('room activity');
+      if (pattern === 'Công bố' && !turn?.isRoomQuiz && revealClicks++ === 0) await undoReveal();
       break;
     }
   }
-  // Once the phone has done its three jobs, call the last round so the game ends.
-  if (!lastCalled && acted.has('choose') && acted.has('answer') && acted.has('roll') && (await host.evaluate(`__click('Vòng cuối')`))) {
+  // Every branch seen, or out of turns: call the last round so the game ends.
+  const isDone = MUST_COVER.every((name) => covered.has(name)) && acted.has('choose') && acted.has('answer') && acted.has('roll');
+  if (!lastCalled && (isDone || (turn?.turnNumber ?? 0) >= MAX_TURNS) && (await host.evaluate(`__click('Vòng cuối')`))) {
     lastCalled = true;
-    log('host: called last round');
+    log(`host: called last round${isDone ? '' : ` (turn cap ${MAX_TURNS} hit)`}`);
   }
 }
 
 const gameState = await readGameState();
 if (gameState?.phase !== 'GAME_OVER') await fail(`game did not reach GAME_OVER (phase ${gameState?.phase})`);
+const missing = MUST_COVER.filter((name) => !covered.has(name));
 log(`✓ GAME_OVER reached; phone acted in: ${[...acted].join(', ') || 'nothing'}`);
+console.log(`  covered: ${[...covered].join(', ')}`);
+console.log(`  NOT covered: ${missing.join(', ') || 'none'}`);
+console.log(`  host refusals shown: ${[...hostRefusals].join(' | ') || 'none'}`);
 for (const [name, tab] of Object.entries(tabs)) console.log(`  ${name} errors:`, tab.errors.length ? tab.errors.slice(0, 5) : 'none');
 console.log('Window stays open 20s so you can look, then everything closes.');
 await sleep(20_000);
 cleanup();
-process.exit(0);
+process.exit(missing.length ? 1 : 0);
