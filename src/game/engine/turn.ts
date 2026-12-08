@@ -1,5 +1,5 @@
 // Turn flow (GDD 4.2-4.4, system design 9.2): start, choose, read, answer, reveal, roll, move, next turn.
-import { CATCH_UP_GAP, CHOOSE_SEC, DIFFICULTY, MIN_TEAMS, READ_SEC, SUBMIT_GRACE_MS } from '../rules';
+import { CATCH_UP_GAP, CHOOSE_SEC, DIFFICULTY, MIN_TEAMS, READ_SEC, ROOM_QUIZ_STARS, SUBMIT_GRACE_MS } from '../rules';
 import { Difficulty, EngineContext, GameState, TurnState } from '../types';
 import { buildBoard, finishIndex } from './board';
 import { landOn } from './effects';
@@ -151,7 +151,7 @@ export function reveal(state: GameState, ctx: EngineContext): GameState {
 
   if (turn.isRoomQuiz) {
     const event = ctx.pack.roomEvents.find((roomEvent) => roomEvent.id === turn.roomEventId);
-    const reward = event?.rewardCorrectPoints ?? 2;
+    const reward = event?.rewardCorrectPoints ?? ROOM_QUIZ_STARS;
     for (const answer of turn.roomEventAnswers) if (answer.choice === question.answer) next = addStars(next, answer.teamId, reward);
     return next;
   }

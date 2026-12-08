@@ -59,5 +59,9 @@ export function skipQuestion(state: GameState, ctx: EngineContext): GameState {
   });
   // The first question already used the time modifiers; whatever the team holds now is for its next turn.
   const restored = patchTeam(next, team.id, (current) => ({ ...current, nextTurnModifiers: team.nextTurnModifiers }));
-  return { ...restored, turn: { ...currentTurn(restored), answerDurationSec: turn.answerDurationSec } };
+  const skipped = { ...restored, turn: { ...currentTurn(restored), answerDurationSec: turn.answerDurationSec } };
+  if (!state.paused) return skipped;
+  // The new reading time waits for the resume like any paused timer.
+  const remaining = skipped.phaseDeadline == null ? null : skipped.phaseDeadline - ctx.now;
+  return { ...skipped, phaseDeadline: null, pausedRemainingMs: remaining };
 }

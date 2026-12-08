@@ -1,6 +1,6 @@
 # State of the Union: handoff cho session mới
 
-> Cập nhật: 2026-12-08 (Phase 3: engine + app tối giản; **đã chơi trọn một ván trên trình duyệt ở Local**, các nhánh thẻ / thử thách / sự kiện chưa kiểm trên trình duyệt). Đọc file này trước, rồi `01-game-design.md` (GDD 1.1), `02-system-design.md` (1.1), `design-handoff/HANDOFF.md` và `proposals/board-36-60.md`.
+> Cập nhật: 2026-12-08 (Phase 3 xong: engine + app tối giản; smoke test trình duyệt ở Local đi qua thẻ, thử thách, cả hai loại sự kiện cả phòng, chung kết, tạm dừng, hoàn tác, bấm đúp). Đọc file này trước, rồi `01-game-design.md` (GDD 1.1), `02-system-design.md` (1.1), `design-handoff/HANDOFF.md` và `proposals/board-36-60.md`.
 > Trả lời người dùng bằng **tiếng Việt**. Tuân thủ `AGENTS.md` (tiếng Anh) và `.claude/rules/`: review thiết kế trước khi sửa; **tóm tắt và chờ người dùng review trước mỗi commit**; smoke test đứng yên quá 1 phút thì dừng và báo tiến độ; code/comment/SQL và file md về config/agent/rule viết tiếng Anh; code tự giải thích, tên biến có nghĩa (`.claude/rules/code-style.md`).
 
 ## 1. Dự án
@@ -17,7 +17,7 @@ Game đố vui theo đội, đua trên board (pack Giáng Sinh "Đường Đến
 - **Thời gian:** `CHOOSE_SEC` 20s, `READ_SEC` 20s, `SELECT_TARGET_SEC` 15s. Artboard vẫn ghi 8s.
 - **Board 24 ô** chỉ là minh họa trong GDD 8.4.
 - **Link Display** giữ `#display=CODE&k=KEY`; nối phía client ở Phase 2.
-- **Board 36/60 (2026-12-07):** áp theo `documents/proposals/board-36-60.md` vì người dùng bảo "làm tiếp", **chưa được duyệt riêng**. 3 câu cần chốt nằm ở mục 6 của file đề xuất (Nghỉ chân co giãn 4/6/8; ô Cả phòng chọn sự kiện ngẫu nhiên; Nghỉ chân +1 ⭐).
+- **Board 36/60:** theo `documents/proposals/board-36-60.md`, **đã duyệt 2026-12-08**: Nghỉ chân co giãn 4/6/8; ô Cả phòng chọn sự kiện ngẫu nhiên; Nghỉ chân +1 ⭐.
 - Theme: Display + Player `data-theme="christmas"`, Host Controller `data-theme="light"`.
 
 ## 3. Git
@@ -65,22 +65,15 @@ Game đố vui theo đội, đua trên board (pack Giáng Sinh "Đường Đến
   - `TIME_EXPIRED` hẹn trễ 100ms sau hạn (hết kẹt 0:00).
   - Hoàn tác: chỉ ghi bước do host bấm (không ghi bước tự chuyển / lệnh phone); khôi phục thì đồng hồ chạy tiếp phần thời gian còn lại lúc chụp.
   - Từ chối của engine: bước tự chuyển hoặc cú bấm trên màn đã cũ (bấm đúp, va với bộ tự chuyển) thì bỏ qua im lặng; cú bấm còn lại báo "Không thực hiện được: …"; lỗi transport báo "Lỗi ghi trạng thái: …".
-- **Smoke test:** `node scripts/smoke-local.mjs` tự bật Vite + cửa sổ Edge (tắt dịch tự động, vì Edge dịch giao diện sang tiếng Anh làm script không tìm được nút), ghi từng bước, đứng yên 60s thì dừng và in trang. Đã chạy tới `GAME_OVER` (1 phone + host đánh thay 3 đoàn), không lỗi console. Script gọi vòng cuối sớm nên chưa đi qua thử thách, sự kiện cả phòng, câu toàn phòng, chung kết, đổi chỗ, khiên, tạm dừng, hoàn tác.
-- **Test:** 62 test đạt (thêm test transport Local, `commandToAction`, `NEXT_TURN` cũ bị từ chối); trước đó 58 test đạt, gồm `turn.test.ts` (luật 1.1 và trường hợp không hợp lệ) và `simulation.test.ts` (bot chơi 60 ván trên pack + bộ câu thật, mọi ván kết thúc có người thắng). Build đạt.
+- **Sửa nhỏ (2026-12-08, lần 2):** `reveal` dùng `ROOM_QUIZ_STARS`; `applyChance` đặt lại `blocked` cho từng hiệu ứng (khiên chỉ chặn hiệu ứng xấu, không chặn hiệu ứng tốt sau nó); `SKIP_QUESTION` lúc tạm dừng giữ đồng hồ dừng (thời gian đọc mới chờ lúc tiếp tục); `useAutoAdvance` hẹn giờ theo phase / lượt / hạn / giờ bắt đầu ván thay vì `stateVersion`, nên `SYNC_PLAYERS` hay chỉnh điểm giữa phase không làm màn chào lượt / di chuyển đếm lại; `validateQuestionBank` có test chạy trên bộ câu mặc định (để dành cho màn tải câu hỏi).
+- **Smoke test:** `node scripts/smoke-local.mjs` tự bật Vite + cửa sổ Edge (tắt dịch tự động, vì Edge dịch giao diện sang tiếng Anh làm script không tìm được nút), ghi từng bước, đứng yên 60s thì dừng và in trang. Ván 3 đoàn, 36 ô, 2 phone (An, Bình) + host đánh thay đoàn thứ ba; phone thứ ba (Xuyến) vào rồi bị **mời ra** ở lobby (phải về màn Join); host **tải lại** giữa ván (phải về màn điều khiển, cùng lượt, chơi tiếp). Host **lái đoàn** trong phase `MOVE` (tạm dừng, ±1 ô tới ô cần, tiếp tục; bảng ô lấy bằng `import()` mã nguồn qua Vite) để đi qua: thẻ Cơ hội, thử thách, sự kiện hoạt động, câu toàn phòng (phone trả lời), chung kết. Kiểm thêm: tạm dừng + đổi câu (đồng hồ phải đứng), hoàn tác sau Công bố, bấm đúp "Lượt kế" (đúng một lượt, không báo lỗi). Thiếu nhánh nào thì in "NOT covered" và thoát mã 1. Lần chạy 2026-12-08: đủ cả 12 mục (9 nhánh + tải lại host + mỗi phone đều chọn / trả lời / dẫn lối), `GAME_OVER` sau 118s, không lỗi console, không thông báo từ chối. Chưa kiểm: đổi chỗ, khiên, câu thưởng (chỉ ghi nếu gặp ngẫu nhiên), phone tải lại giữa ván, mời ra giữa ván. Trang host được chờ tới 50s vì lần chạy đầu trên máy lạnh Vite còn tối ưu dependency.
+- **Test:** 65 test đạt (thêm: khiên chỉ chặn hiệu ứng xấu, đổi câu lúc tạm dừng, bộ câu mặc định qua validator), gồm `turn.test.ts` (luật 1.1 và trường hợp không hợp lệ) và `simulation.test.ts` (bot chơi 60 ván trên pack + bộ câu thật, mọi ván kết thúc có người thắng). Build đạt.
 - **Nhịp độ (từ simulation, bot đúng 70%, chọn độ khó ngẫu nhiên):** số vòng tới người thắng đầu tiên trung bình 8 / 10 / 14 (board 36 / 48 / 60), thấp hơn ước lượng GDD 4.8 (12–14 / 16–18 / 20–22). Cần playtest thật trước khi chỉnh luật.
 
 ## 5. Việc tiếp theo
-1. **Người dùng duyệt** đề xuất board 36/60 (3 câu ở mục 6 của file đề xuất).
-2. **Mở rộng smoke test** đi qua thử thách, sự kiện / câu toàn phòng, chung kết, đổi chỗ, tạm dừng, hoàn tác, bấm đúp; thử 2+ phone, mời ra, host tải lại giữa ván.
-3. **Việc nhỏ còn lại:**
-   - Audit (6) dùng `ROOM_QUIZ_STARS` (đang `?? 2`); (7) bảng `teams` / `answers` và cột thừa trong DB; (8) `validateQuestionBank` chưa ai dùng.
-   - `applyChance`: biến `blocked` không đặt lại giữa các hiệu ứng (thẻ hiện tại chưa dính).
-   - `SKIP_QUESTION` lúc tạm dừng đặt `phaseDeadline` mới (đồng hồ chạy khi đang dừng; lúc tiếp tục dùng thời gian cũ).
-   - Mỗi `SYNC_PLAYERS` giữa ván tăng `stateVersion`, làm màn chào lượt / di chuyển đếm lại.
-   - Code cũ (engine) chưa theo quy tắc code style (`s`, `t`, `e`, `q`): dọn trong commit riêng nếu người dùng muốn.
-4. Push nhánh + mở PR vào `main`.
-5. **Phase 2:** Supabase phía client. Hiện ở chế độ Supabase **không chơi được**: client vẫn nghe `postgres_changes` trên `rooms`, nhưng `rooms` đã bỏ khỏi publication. Cần nối kênh broadcast private, `join_as_display` + display key, `server_now`.
-6. Sau đó: UI theo artboard; cập nhật system design mục 4, 5.2, 7.3 (các điểm engine ở mục 4 trên), 8.6 và `HANDOFF.md`.
+1. Audit (7) bảng `teams` / `answers` và cột thừa trong DB: để Phase 2 (đụng schema Supabase).
+2. **Phase 2:** Supabase phía client. Hiện ở chế độ Supabase **không chơi được**: client vẫn nghe `postgres_changes` trên `rooms`, nhưng `rooms` đã bỏ khỏi publication. Cần nối kênh broadcast private, `join_as_display` + display key, `server_now`.
+3. Sau đó: UI theo artboard; cập nhật system design mục 4, 5.2, 7.3 (các điểm engine ở mục 4 trên), 8.6 và `HANDOFF.md`.
 
 ## 6. Còn treo
 - Có chép quy ước code (system design 5.3) sang `AGENTS.md` không.

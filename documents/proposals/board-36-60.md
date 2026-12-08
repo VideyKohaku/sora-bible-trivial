@@ -1,6 +1,6 @@
 # Đề xuất: bảng ô board 36 và 60 (kèm 48 để đối chiếu)
 
-> Trạng thái: **đề xuất, đã áp vào `game/content/packs/christmas.ts` theo yêu cầu "làm tiếp" của người dùng (2026-12-07)**. Đổi ý thì chỉ sửa dữ liệu pack, engine không đổi.
+> Trạng thái: **đã duyệt (2026-12-08)**, đã áp vào `game/content/packs/christmas.ts`. Đổi ý thì chỉ sửa dữ liệu pack, engine không đổi.
 > Nguồn: GDD 4.8 (nhịp độ), 5.1 (loại ô), 5.2 (phân bố 48 ô), 8.4 (4 vùng). Vị trí trong code đếm từ 0: ô 0 = Xuất phát, ô N−2 = Cổng đích, ô N−1 = Đích.
 
 ## 1. Vấn đề
@@ -53,7 +53,7 @@ Quy tắc khi xếp:
 - Dữ liệu viết thành chuỗi ký hiệu theo vùng: dễ soát bằng mắt, và `buildBoard` chỉ đọc dữ liệu, không sinh ô bằng thuật toán (system design 8.4).
 - Validator kiểm tra: ô 0 là `start`, ô N−2 là `gate`, ô N−1 là `finish`, không có `gate`/`finish` ở chỗ khác, độ dài khớp khóa board. Test kiểm thêm số lượng từng loại ô theo bảng trên.
 
-## 6. Cần chốt
-1. Nghỉ chân co giãn (4 / 6 / 8 ô) hay giữ 6 ở mọi board?
-2. Ô Cả phòng chọn sự kiện **ngẫu nhiên** trong 3 sự kiện của pack (cách đang làm) hay gắn sẵn từng sự kiện vào từng ô?
-3. Ô Nghỉ chân cho +1 ⭐ (system design 18) hay chỉ hiện lời chúc?
+## 6. Đã chốt (2026-12-08)
+1. Nghỉ chân **co giãn** 4 / 6 / 8 ô.
+2. Ô Cả phòng chọn sự kiện **ngẫu nhiên** trong 3 sự kiện của pack.
+3. Ô Nghỉ chân cho **+1 ⭐** (system design 18).

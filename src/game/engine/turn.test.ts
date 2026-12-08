@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CHRISTMAS_PACK } from '../content/packs/christmas';
 import { CHOOSE_SEC, READ_SEC } from '../rules';
 import { GameState } from '../types';
 import { reduce } from './reduce';
@@ -198,6 +199,15 @@ describe('chance cards (GDD 6.3)', () => {
     expect(team(apply(state, 'herod'), 'team-1').position).toBe(8);
   });
 
+  it('a shield blocks only the bad effect, not the good one after it on the same card', () => {
+    const herod = CHRISTMAS_PACK.chanceCards.find((card) => card.id === 'herod')!;
+    const mixedCard = { ...herod, id: 'mixed', effects: [{ type: 'move', steps: -2 }, { type: 'addPoints', points: 1 }] } as typeof herod;
+    const ctx = { ...ctxAt(), pack: { ...CHRISTMAS_PACK, chanceCards: [...CHRISTMAS_PACK.chanceCards, mixedCard] } };
+    const shielded = setPos(apply(started(), 'joseph-dream'), { 'team-1': 10 });
+    const result = apply(shielded, 'mixed', ctx);
+    expect(team(result, 'team-1')).toMatchObject({ position: 10, stars: team(shielded, 'team-1').stars + 1, shield: false });
+  });
+
   it('skipTurn makes the team miss its next turn', () => {
     let state = run(apply(started(2), 'inn-full'), [{ type: 'NEXT_TURN' }]);
     expect(state.turn?.teamId).toBe('team-2');
@@ -345,6 +355,15 @@ describe('referee', () => {
     state = run(state, [{ type: 'BEGIN_TURN' }, { type: 'CHOOSE_DIFFICULTY', difficulty: 'easy' }]);
     const result = reduce(state, { type: 'SKIP_QUESTION' }, ctxAt());
     expect(result.turn).toMatchObject({ question: { id: 'e2' }, answerDurationSec: 15 });
+  });
+
+  it('skipping a question while paused keeps the clock stopped until resume', () => {
+    const reading = run(started(), [{ type: 'BEGIN_TURN' }, { type: 'CHOOSE_DIFFICULTY', difficulty: 'easy' }]);
+    const paused = reduce(reading, { type: 'TOGGLE_PAUSE' }, ctxAt(1_000));
+    const skipped = reduce(paused, { type: 'SKIP_QUESTION' }, ctxAt(2_000));
+    expect(skipped).toMatchObject({ paused: true, phaseDeadline: null, pausedRemainingMs: READ_SEC * 1000 });
+    const resumed = reduce(skipped, { type: 'TOGGLE_PAUSE' }, ctxAt(9_000));
+    expect(resumed.phaseDeadline).toBe(9_000 + READ_SEC * 1000);
   });
 
   it('manual moves stop at the gate; stars never go below zero', () => {
