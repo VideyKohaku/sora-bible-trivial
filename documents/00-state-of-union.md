@@ -1,6 +1,6 @@
 # State of the Union: handoff cho session mới
 
-> Cập nhật: 2026-12-08 (Phase 3 xong: engine + app tối giản; smoke test trình duyệt ở Local đi qua thẻ, thử thách, cả hai loại sự kiện cả phòng, chung kết, tạm dừng, hoàn tác, bấm đúp). Đọc file này trước, rồi `01-game-design.md` (GDD 1.1), `02-system-design.md` (1.1), `design-handoff/HANDOFF.md` và `proposals/board-36-60.md`.
+> Cập nhật: 2026-12-09 (Phase 3 xong; Phase 2 phía client đã commit `27b508b`; sửa đồng hồ vượt độ dài phase và thông báo vòng cuối `85c7d1b`). Đọc file này trước, rồi `01-game-design.md` (GDD 1.1), `02-system-design.md` (1.1), `design-handoff/HANDOFF.md` và `proposals/board-36-60.md`.
 > Trả lời người dùng bằng **tiếng Việt**. Tuân thủ `AGENTS.md` (tiếng Anh) và `.claude/rules/`: review thiết kế trước khi sửa; **tóm tắt và chờ người dùng review trước mỗi commit**; smoke test đứng yên quá 1 phút thì dừng và báo tiến độ; code/comment/SQL và file md về config/agent/rule viết tiếng Anh; code tự giải thích, tên biến có nghĩa (`.claude/rules/code-style.md`).
 
 ## 1. Dự án
@@ -22,7 +22,7 @@ Game đố vui theo đội, đua trên board (pack Giáng Sinh "Đường Đến
 
 ## 3. Git
 - PR #1 (`feature/ui-design-handoff-preparation`) đã merge vào `main` (`794d026`, đã push).
-- Nhánh làm việc: **`feature/prepare-game-engine`**, **chưa push**. Các commit trên `main`:
+- Nhánh Phase 3 `feature/prepare-game-engine` (đã merge qua PR #2) gồm:
   - `d912193` pack Giáng Sinh: board, thẻ, thử thách, sự kiện + validator
   - `457931e` engine luật 1.1
   - `b320cb5` nối app (host / phone / display tối giản)
@@ -32,6 +32,7 @@ Game đố vui theo đội, đua trên board (pack Giáng Sinh "Đường Đến
   - `8310ed3` quy tắc code style
   - (commit kế) sửa review 2026-12-08: hoàn tác + thông báo từ chối
 - 3 commit code đầu được tạo trước khi có quy tắc review; người dùng đã xem bản review tổng ngày 2026-12-08 (mục 4).
+- PR #2–#4 đã merge vào `main`. Trên `main` (2026-12-09, chưa push): `27b508b` Phase 2 Supabase phía client, `85c7d1b` sửa đồng hồ + thông báo vòng cuối.
 - Máy chưa có `gh` CLI; tạo PR bằng tay trên GitHub.
 
 ## 4. Đã làm
@@ -67,17 +68,21 @@ Game đố vui theo đội, đua trên board (pack Giáng Sinh "Đường Đến
   - Từ chối của engine: bước tự chuyển hoặc cú bấm trên màn đã cũ (bấm đúp, va với bộ tự chuyển) thì bỏ qua im lặng; cú bấm còn lại báo "Không thực hiện được: …"; lỗi transport báo "Lỗi ghi trạng thái: …".
 - **Sửa nhỏ (2026-12-08, lần 2):** `reveal` dùng `ROOM_QUIZ_STARS`; `applyChance` đặt lại `blocked` cho từng hiệu ứng (khiên chỉ chặn hiệu ứng xấu, không chặn hiệu ứng tốt sau nó); `SKIP_QUESTION` lúc tạm dừng giữ đồng hồ dừng (thời gian đọc mới chờ lúc tiếp tục); `useAutoAdvance` hẹn giờ theo phase / lượt / hạn / giờ bắt đầu ván thay vì `stateVersion`, nên `SYNC_PLAYERS` hay chỉnh điểm giữa phase không làm màn chào lượt / di chuyển đếm lại; `validateQuestionBank` có test chạy trên bộ câu mặc định (để dành cho màn tải câu hỏi).
 - **Smoke test:** `node scripts/smoke-local.mjs` tự bật Vite + cửa sổ Edge (tắt dịch tự động, vì Edge dịch giao diện sang tiếng Anh làm script không tìm được nút), ghi từng bước, đứng yên 60s thì dừng và in trang. Ván 3 đoàn, 36 ô, 2 phone (An, Bình) + host đánh thay đoàn thứ ba; phone thứ ba (Xuyến) vào rồi bị **mời ra** ở lobby (phải về màn Join); host **tải lại** giữa ván (phải về màn điều khiển, cùng lượt, chơi tiếp). Host **lái đoàn** trong phase `MOVE` (tạm dừng, ±1 ô tới ô cần, tiếp tục; bảng ô lấy bằng `import()` mã nguồn qua Vite) để đi qua: thẻ Cơ hội, thử thách, sự kiện hoạt động, câu toàn phòng (phone trả lời), chung kết. Kiểm thêm: tạm dừng + đổi câu (đồng hồ phải đứng), hoàn tác sau Công bố, bấm đúp "Lượt kế" (đúng một lượt, không báo lỗi). Thiếu nhánh nào thì in "NOT covered" và thoát mã 1. Lần chạy 2026-12-08: đủ cả 12 mục (9 nhánh + tải lại host + mỗi phone đều chọn / trả lời / dẫn lối), `GAME_OVER` sau 118s, không lỗi console, không thông báo từ chối. Chưa kiểm: đổi chỗ, khiên, câu thưởng (chỉ ghi nếu gặp ngẫu nhiên), phone tải lại giữa ván, mời ra giữa ván. Trang host được chờ tới 50s vì lần chạy đầu trên máy lạnh Vite còn tối ưu dependency.
-**Phase 2 (2026-12-09, chưa commit):** Supabase phía client.
+**Phase 2 (2026-12-09, commit `27b508b`):** Supabase phía client.
 - `transport/supabase.ts`: nghe kênh private `room:CODE` event `state` (bỏ `postgres_changes` trên `rooms`); host thêm `postgres_changes` trên `commands` (INSERT) và `players`. Mỗi lần `SUBSCRIBED` (lần đầu hoặc nối lại) tải lại phòng, danh sách người chơi và lệnh `pending` để bù phần lỡ. `CHANNEL_ERROR` / `TIMED_OUT` thì đăng ký lại sau 3s. Mời ra thì host tự tải lại danh sách (bảng `players` không gửi DELETE cho subscription có filter).
 - `createRoom` trả `displayKey`; host lưu `tqbr_display_CODE`, link Display có `&k=`. Display gọi `join_as_display` trước khi đọc phòng; sai key báo "Link màn chiếu không đúng hoặc đã cũ."
 - `useServerClock`: đo lệch với `server_now()` một lần mỗi lần tải trang (lấy giữa round-trip).
 - Smoke: `node scripts/smoke-local.mjs --supabase` lấy `VITE_SUPABASE_*` từ `.env.off`, mỗi tab một browser context (như máy riêng); state đọc qua `transport.getRoom` ở cả hai chế độ; cuối ván kiểm Display hiện kết quả. Lần chạy 2026-12-09: Supabase đủ 12/12 (lần 1), lần 2 thiếu "bấm đúp Lượt kế" vì mọi câu đều đúng (ngẫu nhiên); phone bị mời ra vẫn nhận được state và về Join; Display có key nhận state tới `GAME_OVER`. Local: 11/12, thiếu cùng mục vì cùng lý do.
-- **Test:** 65 test đạt (thêm: khiên chỉ chặn hiệu ứng xấu, đổi câu lúc tạm dừng, bộ câu mặc định qua validator), gồm `turn.test.ts` (luật 1.1 và trường hợp không hợp lệ) và `simulation.test.ts` (bot chơi 60 ván trên pack + bộ câu thật, mọi ván kết thúc có người thắng). Build đạt.
+**Sửa sau playtest tay (2026-12-09, commit `85c7d1b`):**
+- `Timer` không còn chặn số giây ở độ dài phase: host +10s cho câu Vừa (60s) thành 80s thì hiện `1:20`, trước đây kẹt `1:00` tới khi còn dưới 60s. Thanh đếm vẫn tối đa đủ ô.
+- Vòng cuối (GDD 5.5, giữ luật): bấm "Vòng cuối" trong lượt của đoàn cuối thứ tự thì "Lượt kế" ra kết quả ngay, đúng luật nhưng gây bất ngờ. Nay nút ghi "Vòng cuối (thêm N lượt nữa)" / "(kết thúc sau lượt này)"; sau khi bấm, host + Display hiện "Vòng cuối! Còn lượt: …" / "Đây là lượt cuối cùng" (`components/game.ts`: `turnsLeftInRound`, bỏ đoàn mất lượt, tính lượt thêm). Phone chưa hiện.
+
+- **Test:** 72 test đạt (thêm: khiên chỉ chặn hiệu ứng xấu, đổi câu lúc tạm dừng, bộ câu mặc định qua validator, `Timer` vượt độ dài phase, câu chữ vòng cuối, gọi vòng cuối ở đoàn đầu / đoàn cuối), gồm `turn.test.ts` (luật 1.1 và trường hợp không hợp lệ) và `simulation.test.ts` (bot chơi 60 ván trên pack + bộ câu thật, mọi ván kết thúc có người thắng). Build đạt.
 - **Nhịp độ (từ simulation, bot đúng 70%, chọn độ khó ngẫu nhiên):** số vòng tới người thắng đầu tiên trung bình 8 / 10 / 14 (board 36 / 48 / 60), thấp hơn ước lượng GDD 4.8 (12–14 / 16–18 / 20–22). Cần playtest thật trước khi chỉnh luật.
 
 ## 5. Việc tiếp theo
 1. Audit (7) bảng `teams` / `answers` và cột thừa trong DB: để Phase 2 (đụng schema Supabase).
-2. **Phase 2:** phần client đã nối (mục 4), chờ review + commit. Còn lại: `claim_host` (mở Controller trên máy khác) chưa dùng; chưa thử trên điện thoại thật / mạng thật.
+2. **Phase 2:** phần client đã commit (mục 4); chưa chạy lại smoke test sau sửa vòng cuối. Còn lại: `claim_host` (mở Controller trên máy khác) chưa dùng; chưa thử trên điện thoại thật / mạng thật.
 3. Sau đó: UI theo artboard; cập nhật system design mục 4, 5.2, 7.3 (các điểm engine ở mục 4 trên), 8.6 và `HANDOFF.md`.
 
 ## 6. Còn treo
