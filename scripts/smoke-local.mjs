@@ -5,7 +5,7 @@
 // Usage: node scripts/smoke-local.mjs [--supabase]   (env: SMOKE_STEP_MS=1200 slows/speeds up each step)
 // --supabase: Vite gets the VITE_* values from .env.off and every tab gets its own browser context, like separate devices.
 import { spawn, execSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -27,10 +27,12 @@ const log = (line) => {
 };
 
 const isSupabase = process.argv.includes('--supabase');
+// .env.off keeps the keys while the app runs in Local mode, so either file may hold them.
+const supabaseEnvFile = existsSync('.env') ? '.env' : '.env.off';
 const supabaseEnv = isSupabase
-  ? Object.fromEntries(readFileSync('.env.off', 'utf8').split(/\r?\n/).map((line) => line.match(/^(VITE_SUPABASE_\w+)=(.+)$/)).filter(Boolean).map((match) => [match[1], match[2].trim()]))
+  ? Object.fromEntries(readFileSync(supabaseEnvFile, 'utf8').split(/\r?\n/).map((line) => line.match(/^(VITE_SUPABASE_\w+)=(.+)$/)).filter(Boolean).map((match) => [match[1], match[2].trim()]))
   : { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' };
-if (isSupabase && !(supabaseEnv.VITE_SUPABASE_URL && supabaseEnv.VITE_SUPABASE_ANON_KEY)) throw new Error('.env.off has no VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY');
+if (isSupabase && !(supabaseEnv.VITE_SUPABASE_URL && supabaseEnv.VITE_SUPABASE_ANON_KEY)) throw new Error(`${supabaseEnvFile} has no VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY`);
 
 // --- processes -------------------------------------------------------------------------------
 const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(VITE_PORT), '--strictPort'], {

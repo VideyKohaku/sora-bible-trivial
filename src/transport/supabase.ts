@@ -12,7 +12,7 @@ function toBundle(row: Record<string, unknown>): RoomBundle {
     code: String(row.code),
     stateVersion: Number(row.state_version),
     packSnapshot: row.pack_snapshot as GamePack,
-    gameState: row.current_turn as GameState,
+    gameState: row.state as GameState,
   };
 }
 
@@ -65,7 +65,7 @@ export function createSupabaseTransport(supabaseClient: SupabaseClient): RoomTra
 
     const row = data as Record<string, unknown>;
     return {
-      ...(row.current_turn as GameState),
+      ...(row.state as GameState),
       stateVersion: Number(row.state_version),
     };
   };
@@ -92,14 +92,7 @@ export function createSupabaseTransport(supabaseClient: SupabaseClient): RoomTra
         p_host_token: params.hostToken,
         p_settings: params.initialState.settings,
         p_pack_snapshot: params.packSnapshot,
-        p_current_turn: params.initialState,
-        p_teams: params.initialState.teams.map((team) => ({
-          name: team.name,
-          color: team.color,
-          tokenKey: team.tokenKey,
-          slogan: team.slogan,
-          turnOrder: team.turnOrder,
-        })),
+        p_state: params.initialState,
       });
 
       if (error || !data) {
@@ -149,7 +142,6 @@ export function createSupabaseTransport(supabaseClient: SupabaseClient): RoomTra
         .from('players')
         .insert({
           room_id: params.roomId,
-          team_id: null,
           team_key: params.teamId,
           auth_uid: authUid,
           name: params.name.trim(),

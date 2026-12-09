@@ -81,7 +81,7 @@ Game đố vui theo đội, đua trên board (pack Giáng Sinh "Đường Đến
 - **Nhịp độ (từ simulation, bot đúng 70%, chọn độ khó ngẫu nhiên):** số vòng tới người thắng đầu tiên trung bình 8 / 10 / 14 (board 36 / 48 / 60), thấp hơn ước lượng GDD 4.8 (12–14 / 16–18 / 20–22). Cần playtest thật trước khi chỉnh luật.
 
 ## 5. Việc tiếp theo
-1. Audit (7) bảng `teams` / `answers` và cột thừa trong DB: để Phase 2 (đụng schema Supabase).
+1. Audit (7) dọn DB (2026-12-10, **xong**: migration đã chạy trên Supabase, `phase0-verify` 40/40, smoke `--supabase` 12/12, có gọi vòng cuối): `rooms.current_turn` → `state`; bỏ bảng `teams`, `answers`, cột `players.team_id`; `create_game_room` bỏ `p_teams`, nhận `p_state`. Quy ước mới: `schema.sql` là ảnh chụp đầy đủ cho DB mới; DB đang chạy nâng cấp bằng file trong `supabase/migrations/` (dán vào SQL Editor, chạy một lần): `20261209000000_rooms_state_drop_teams_answers.sql`. `phase0-verify.mjs` còn 40 mục (bỏ 4 mục liệt kê `teams`/`answers`, thêm kiểm đọc lại `state`). Chưa có migration nền cho schema trước 2026-12-09 (cần tạo nếu sau này dùng Supabase CLI `db push`). Smoke `--supabase` đọc khóa từ `.env`, không có thì `.env.off`.
 2. **Phase 2:** phần client đã commit (mục 4); chưa chạy lại smoke test sau sửa vòng cuối. Còn lại: `claim_host` (mở Controller trên máy khác) chưa dùng; chưa thử trên điện thoại thật / mạng thật.
 3. Sau đó: UI theo artboard; cập nhật system design mục 4, 5.2, 7.3 (các điểm engine ở mục 4 trên), 8.6 và `HANDOFF.md`.
 
