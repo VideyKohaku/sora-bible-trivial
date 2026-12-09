@@ -48,8 +48,10 @@ export function HostApp({ code }: { code: string | null }) {
           pack: room.pack,
           dispatch,
           hostToken: session.hostToken,
-          // shortcut: the display link has no key (k=) until Phase 2 adds display_key to createRoom.
-          links: { player: `${base}/#player=${code}`, display: `${base}/#display=${code}` },
+          links: {
+            player: `${base}/#player=${code}`,
+            display: `${base}/#display=${code}${session.displayKey ? `&k=${session.displayKey}` : ''}`,
+          },
         }}
       >
         {room.state.phase === 'LOBBY' ? <Lobby /> : <HostControl undo={undo} undoCount={undoCount} />}

@@ -14,9 +14,9 @@ function Message({ text }: { text: string }) {
 }
 
 /** Projector view: read-only, 1280×720 logical stage scaled to the screen. */
-export function DisplayView({ code }: { code: string; displayKey: string | null }) {
-  // shortcut: displayKey is unused until Phase 2 adds joinAsDisplay (system design 13.3).
-  const room = useRoomSnapshot(code || null);
+export function DisplayView({ code, displayKey }: { code: string; displayKey: string | null }) {
+  // Without a key this only works in the host's own browser (system design 13.3).
+  const room = useRoomSnapshot(code || null, { displayKey: displayKey ?? undefined });
   const countdown = useCountdown(room.state);
   const scale = useStageScale();
   useWakeLock();

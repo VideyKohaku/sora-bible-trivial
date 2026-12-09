@@ -32,7 +32,12 @@ export interface SubscribeArgs {
   onPresenceChange?: (onlinePlayerIds: Set<string>) => void;
 }
 
-// System design 11.3. serverNow / joinAsDisplay are added in Phase 2 together with their callers.
+export interface CreatedRoom extends RoomBundle {
+  /** Returned once by the server for the display link (system design 13.3); null in Local mode. */
+  displayKey: string | null;
+}
+
+// System design 11.3.
 export interface RoomTransport {
   modeLabel: string;
   createRoom(params: {
@@ -40,8 +45,12 @@ export interface RoomTransport {
     hostToken: string;
     packSnapshot: GamePack;
     initialState: GameState;
-  }): Promise<RoomBundle>;
+  }): Promise<CreatedRoom>;
   getRoom(code: string): Promise<RoomBundle | null>;
+  /** Milliseconds since epoch on the server clock. */
+  serverNow(): Promise<number>;
+  /** Lets this browser receive the room's broadcasts as a Display. */
+  joinAsDisplay(code: string, displayKey: string): Promise<void>;
   commitState(params: {
     roomId: string;
     code: string;

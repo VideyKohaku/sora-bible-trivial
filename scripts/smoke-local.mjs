@@ -2,9 +2,10 @@
 // host + display + two phones (a third joins and is kicked) over CDP (3 teams, 36 tiles); the host reloads mid-game. The host steers landings so chance cards,
 // challenges, both room event kinds and the final question all get played, and checks pause, skip while
 // paused, undo and a double click. Logs every step; stops everything if stuck for 60s.
-// Usage: node scripts/smoke-local.mjs   (env: SMOKE_STEP_MS=1200 slows/speeds up each step)
+// Usage: node scripts/smoke-local.mjs [--supabase]   (env: SMOKE_STEP_MS=1200 slows/speeds up each step)
+// --supabase: Vite gets the VITE_* values from .env.off and every tab gets its own browser context, like separate devices.
 import { spawn, execSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -25,9 +26,16 @@ const log = (line) => {
   console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${line}`);
 };
 
+const isSupabase = process.argv.includes('--supabase');
+const supabaseEnv = isSupabase
+  ? Object.fromEntries(readFileSync('.env.off', 'utf8').split(/\r?\n/).map((line) => line.match(/^(VITE_SUPABASE_\w+)=(.+)$/)).filter(Boolean).map((match) => [match[1], match[2].trim()]))
+  : { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' };
+if (isSupabase && !(supabaseEnv.VITE_SUPABASE_URL && supabaseEnv.VITE_SUPABASE_ANON_KEY)) throw new Error('.env.off has no VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY');
+
 // --- processes -------------------------------------------------------------------------------
 const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(VITE_PORT), '--strictPort'], {
   stdio: ['ignore', 'pipe', 'pipe'],
+  env: { ...process.env, ...supabaseEnv },
 });
 let edge;
 const cleanup = () => {
@@ -68,12 +76,33 @@ edge = spawn(EDGE, [
 for (let attempt = 0; ; attempt++) {
   try { await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`); break; } catch { if (attempt > 40) await fail('Edge did not open CDP'); await sleep(250); }
 }
-log('edge window open');
+log(`edge window open (${isSupabase ? 'Supabase' : 'Local'} mode)`);
 
 // --- CDP tab helper --------------------------------------------------------------------------
+const browserSocket = new WebSocket((await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`)).json()).webSocketDebuggerUrl);
+await new Promise((resolve) => (browserSocket.onopen = resolve));
+let browserCallId = 0;
+const browserCall = (method, params = {}) => new Promise((resolve) => {
+  const requestId = ++browserCallId;
+  const onMessage = (event) => {
+    const message = JSON.parse(event.data);
+    if (message.id !== requestId) return;
+    browserSocket.removeEventListener('message', onMessage);
+    resolve(message.result);
+  };
+  browserSocket.addEventListener('message', onMessage);
+  browserSocket.send(JSON.stringify({ id: requestId, method, params }));
+});
+
+/** Local mode needs every tab in one context (BroadcastChannel + localStorage); Supabase mode gives each its own storage. */
+async function createPage(url) {
+  const browserContextId = isSupabase ? (await browserCall('Target.createBrowserContext')).browserContextId : undefined;
+  const { targetId } = await browserCall('Target.createTarget', { url, ...(browserContextId && { browserContextId }) });
+  return `ws://127.0.0.1:${CDP_PORT}/devtools/page/${targetId}`;
+}
+
 async function openTab(name, url) {
-  const target = await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' })).json();
-  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  const socket = new WebSocket(await createPage(url));
   await new Promise((resolve) => (socket.onopen = resolve));
   let id = 0;
   const pending = new Map();
@@ -108,7 +137,10 @@ var __set = (label, value) => {
   return true;
 };
 var __text = () => document.body.innerText;
-var __room = (code) => JSON.parse(localStorage.getItem('tqbr_room_' + code) ?? 'null');
+var __state = async (code) => {
+  const room = await (await import('/src/transport/index.ts')).transport.getRoom(code);
+  return room && { ...room.gameState, stateVersion: room.stateVersion };
+};
 `;
 
 const waitFor = async (tab, expr, what, ms = 15000) => {
@@ -130,7 +162,7 @@ await host.evaluate(`__click('Tạo phòng')`);
 await waitFor(host, `location.hash.startsWith('#host=')`, 'room created');
 const code = (await host.evaluate(`location.hash`)).split('=')[1];
 log(`room created: ${code}`);
-const readGameState = () => host.evaluate(`__room(${JSON.stringify(code)})?.gameState`);
+const readGameState = () => host.evaluate(`__state(${JSON.stringify(code)})`);
 
 /** Opens a phone tab, joins as `name` into the team at `teamIndex` of the Chọn đoàn list. */
 async function joinPhone(name, teamIndex) {
@@ -148,7 +180,9 @@ async function joinPhone(name, teamIndex) {
 
 const phones = [await joinPhone('An', 0), await joinPhone('Bình', 1)];
 const kicked = await joinPhone('Xuyến', 2);
-await openTab('display', `${base}/#display=${code}`);
+const displayKey = await host.evaluate(`localStorage.getItem('tqbr_display_${code}')`);
+if (isSupabase && !displayKey) await fail('host has no display key after creating the room');
+await openTab('display', `${base}/#display=${code}${displayKey ? `&k=${displayKey}` : ''}`);
 await host.focus();
 await waitFor(host, `['An', 'Bình', 'Xuyến'].every((name) => __text().includes(name))`, 'host sees An, Bình, Xuyến');
 
@@ -174,7 +208,7 @@ for (let attempt = 1; ; attempt++) {
 const boardTypes = await host.evaluate(`(async () => {
   const { buildBoard } = await import('/src/game/engine/board.ts');
   const { CHRISTMAS_PACK } = await import('/src/game/content/packs/christmas.ts');
-  return buildBoard(CHRISTMAS_PACK, __room(${JSON.stringify(code)}).gameState.settings.boardLength).map((tile) => tile.type);
+  return buildBoard(CHRISTMAS_PACK, (await __state(${JSON.stringify(code)})).settings.boardLength).map((tile) => tile.type);
 })()`);
 if (!Array.isArray(boardTypes)) await fail('could not load the board in the host tab');
 log(`board: ${boardTypes.length} tiles`);
@@ -189,7 +223,7 @@ const clickHost = async (pattern) => {
   await host.focus();
   return host.evaluate(`__click(${JSON.stringify(pattern)})`);
 };
-const waitState = (predicate, what) => waitFor(host, `(${predicate})(__room(${JSON.stringify(code)})?.gameState)`, what);
+const waitState = (predicate, what) => waitFor(host, `__state(${JSON.stringify(code)}).then(${predicate})`, what);
 
 /** The tile type the active team should land on next, so every branch gets played. */
 const nextSteerType = () => {
@@ -371,6 +405,8 @@ for (let loop = 0; loop < 3000; loop++) {
 
 const gameState = await readGameState();
 if (gameState?.phase !== 'GAME_OVER') await fail(`game did not reach GAME_OVER (phase ${gameState?.phase})`);
+await waitFor(tabs.display, `/về đến|Kết thúc/.test(__text())`, 'display showing the game result');
+log('✓ display shows the game result');
 const missing = MUST_COVER.filter((name) => !covered.has(name));
 log(`✓ GAME_OVER reached; phones acted: ${[...acted].join(', ') || 'nothing'}`);
 console.log(`  covered: ${[...covered].join(', ')}`);

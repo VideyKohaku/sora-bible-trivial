@@ -26,7 +26,7 @@ export interface RoomSnapshot {
 /** Loads a room by code and follows its state. One subscription per room; extra realtime events go to handlers. */
 export function useRoomSnapshot(
   code: string | null,
-  opts: { playerId?: string; handlers?: RefObject<RoomHandlers> } = {},
+  opts: { playerId?: string; displayKey?: string; handlers?: RefObject<RoomHandlers> } = {},
 ): RoomSnapshot {
   const [status, setStatus] = useState<RoomStatus>(code ? 'loading' : 'idle');
   const [error, setError] = useState<string | null>(null);
@@ -59,8 +59,9 @@ export function useRoomSnapshot(
     setError(null);
     setState(null);
 
-    transport
-      .getRoom(code)
+    const displayKey = opts.displayKey;
+    (displayKey ? transport.joinAsDisplay(code, displayKey) : Promise.resolve())
+      .then(() => transport.getRoom(code))
       .then((bundle) => {
         if (cancelled) return;
         if (!bundle) {
@@ -94,7 +95,7 @@ export function useRoomSnapshot(
       cancelled = true;
       unsubscribe?.();
     };
-  }, [code, opts.playerId, accept, handlersRef]);
+  }, [code, opts.playerId, opts.displayKey, accept, handlersRef]);
 
   return { status, error, roomId, pack, state, accept, reload };
 }
