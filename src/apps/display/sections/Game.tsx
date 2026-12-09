@@ -1,4 +1,4 @@
-import { DIFFICULTY_LABEL, PHASE_LABEL, phaseTotalSec, teamName, turnContent } from '../../../components/game';
+import { DIFFICULTY_LABEL, PHASE_LABEL, lastRoundNotice, phaseTotalSec, teamName, turnContent } from '../../../components/game';
 import { QuestionView } from '../../../components/QuestionView';
 import { buildBoard } from '../../../game/engine/board';
 import { computeRankings } from '../../../game/engine/scoring';
@@ -79,11 +79,11 @@ export function Game() {
             {PHASE_LABEL[state.phase]}
             {turn?.isFinal ? ' · Câu chung kết' : ''}
             {turn?.isRoomQuiz ? ' · Toàn phòng' : ''}
-            {state.finalRound && state.phase !== 'GAME_OVER' ? ' · Vòng cuối!' : ''}
             {state.paused ? ' · Tạm dừng' : ''}
           </span>
           {countdown != null && state.phase !== 'GAME_OVER' ? <Timer total={phaseTotalSec(state, pack)} remaining={countdown} /> : null}
         </div>
+        {state.finalRound && state.phase !== 'GAME_OVER' ? <p className="m-0 text-heading text-berry-ink">{lastRoundNotice(state)}</p> : null}
         {main}
         {turn?.eventMessage ? <p className="text-body-lg text-ink-muted">{turn.eventMessage}</p> : null}
       </div>

@@ -324,6 +324,24 @@ describe('rounds, roles and the end', () => {
     expect(state.winnerTeamId).toBeNull();
   });
 
+  it('a last round called after the first team rolled lets every later team play before the game ends (GDD 5.5)', () => {
+    const rolled = run(answered(setPos(started(3), { 'team-1': 0 }), 'easy', 1), [{ type: 'ROLL' }, { type: 'FINISH_MOVE' }], ctxAt(0, [0]));
+    expect(rolled.phase).toBe('RESOLVE_TILE');
+    let state = run(rolled, [{ type: 'END_BY_TIME_LIMIT' }]);
+    expect(state.phase).toBe('RESOLVE_TILE');
+    state = run(state, [{ type: 'NEXT_TURN' }]);
+    expect(state.turn).toMatchObject({ teamId: 'team-2' });
+    state = run(state, [{ type: 'NEXT_TURN' }]);
+    expect(state.turn).toMatchObject({ teamId: 'team-3' });
+    expect(run(state, [{ type: 'NEXT_TURN' }]).phase).toBe('GAME_OVER');
+  });
+
+  it('a last round called on the last team of the order ends the game at the next turn', () => {
+    const lastTeamTurn = run(started(3), [{ type: 'NEXT_TURN' }, { type: 'NEXT_TURN' }]);
+    expect(lastTeamTurn.turn).toMatchObject({ teamId: 'team-3' });
+    expect(run(lastTeamTurn, [{ type: 'END_BY_TIME_LIMIT' }, { type: 'NEXT_TURN' }]).phase).toBe('GAME_OVER');
+  });
+
   it('an extra turn won in the last round is still played', () => {
     const state = run(withCard(run(started(2), [{ type: 'NEXT_TURN' }]), 'angel-news'), [{ type: 'APPLY_CHANCE' }, { type: 'END_BY_TIME_LIMIT' }, { type: 'NEXT_TURN' }]);
     expect(state.turn).toMatchObject({ teamId: 'team-2', isExtraTurn: true });
