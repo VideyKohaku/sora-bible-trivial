@@ -7,8 +7,8 @@ export interface TimerProps {
 }
 
 export function Timer({ total, remaining, segments = 12 }: TimerProps) {
-  const remainingSec = Math.max(0, Math.min(total, Math.ceil(remaining)));
-  const on = total > 0 ? Math.ceil((segments * remainingSec) / total) : 0;
+  const remainingSec = Math.max(0, Math.ceil(remaining));
+  const on = total > 0 ? Math.min(segments, Math.ceil((segments * remainingSec) / total)) : 0;
   const low = total > 0 && remainingSec / total <= 0.25;
   const minutes = Math.floor(remainingSec / 60);
   const seconds = String(remainingSec % 60).padStart(2, '0');

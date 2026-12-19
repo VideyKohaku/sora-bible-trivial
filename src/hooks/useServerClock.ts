@@ -1,7 +1,23 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
+import { transport } from '../transport';
 
-/** now() on the server's clock (system design 14.2). */
+let serverOffsetMs = 0;
+let measurement: Promise<void> | null = null;
+
+/** Halfway through the round trip is the best guess for when the server read its clock. */
+async function measureServerOffset(): Promise<void> {
+  const sentAt = Date.now();
+  const serverTime = await transport.serverNow();
+  const receivedAt = Date.now();
+  serverOffsetMs = serverTime - (sentAt + receivedAt) / 2;
+}
+
+/** now() on the server's clock (system design 14.2), measured once per page load. */
 export function useServerClock(): () => number {
-  // shortcut: offset is 0 until Phase 2 adds transport.serverNow() to measure it.
-  return useCallback(() => Date.now(), []);
+  useEffect(() => {
+    measurement ??= measureServerOffset().catch(() => {
+      measurement = null; // the next mount tries again
+    });
+  }, []);
+  return useCallback(() => Date.now() + serverOffsetMs, []);
 }

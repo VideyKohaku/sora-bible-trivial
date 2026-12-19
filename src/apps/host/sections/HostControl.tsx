@@ -1,4 +1,4 @@
-import { DIFFICULTY_LABEL, LETTERS, PHASE_LABEL, phaseTotalSec, teamName, turnContent } from '../../../components/game';
+import { DIFFICULTY_LABEL, LETTERS, PHASE_LABEL, lastRoundButtonLabel, lastRoundNotice, phaseTotalSec, teamName, turnContent } from '../../../components/game';
 import { QuestionView } from '../../../components/QuestionView';
 import { computeRankings } from '../../../game/engine/scoring';
 import { Difficulty, GameAction } from '../../../game/types';
@@ -96,13 +96,13 @@ export function HostControl({ undo, undoCount }: { undo: () => void; undoCount: 
         <Panel title={`${PHASE_LABEL[state.phase]}${state.paused ? ' (tạm dừng)' : ''}`} icon="flag">
           <p className="mt-0 text-label text-ink-muted">
             Lượt {turn?.turnNumber ?? 0} · Vòng {state.roundNumber}
-            {state.finalRound ? ' · Vòng cuối!' : ''}
             {turn?.isExtraTurn ? ' · Lượt thêm' : ''}
             {team ? ` · ${team.name}` : ''}
             {turn?.difficulty && !turn.isFinal ? ` · ${DIFFICULTY_LABEL[turn.difficulty]}` : ''}
             {turn?.isFinal ? ' · Câu chung kết' : ''}
             {turn?.isBonus ? ' · Câu thưởng' : ''}
           </p>
+          {state.finalRound && state.phase !== 'GAME_OVER' ? <p className="text-heading text-berry-ink">{lastRoundNotice(state)}</p> : null}
           {countdown != null ? <Timer total={phaseTotalSec(state, pack)} remaining={countdown} /> : null}
 
           {state.phase === 'GAME_OVER' ? (
@@ -159,7 +159,7 @@ export function HostControl({ undo, undoCount }: { undo: () => void; undoCount: 
               <Button disabled={undoCount === 0} onClick={undo}>Hoàn tác ({undoCount})</Button>
               {state.phaseDeadline != null || state.paused ? <Button onClick={act({ type: 'ADJUST_TIMER', deltaSec: 10 })}>+10s</Button> : null}
               <Button variant="danger" onClick={act({ type: 'NEXT_TURN', turnNumber: turn?.turnNumber })}>Bỏ lượt này</Button>
-              {!state.finalRound ? <Button onClick={act({ type: 'END_BY_TIME_LIMIT' })}>Vòng cuối</Button> : null}
+              {!state.finalRound ? <Button onClick={act({ type: 'END_BY_TIME_LIMIT' })}>{lastRoundButtonLabel(state)}</Button> : null}
             </div>
           </Panel>
         ) : null}

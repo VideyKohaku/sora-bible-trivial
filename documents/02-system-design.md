@@ -438,18 +438,16 @@ Phần database của 10.2 đã áp lên Supabase và qua kiểm chứng Phase 0
 
 | Bảng / đối tượng | Cột chính | Quyền |
 |---|---|---|
-| `rooms` | `code` (unique), `host_token_hash`, `host_auth_uid`, `display_key_hash`, `phase`, `state_version`, `is_locked`, `settings`, `pack_snapshot`, `current_turn` (GameState), `last_activity` | Không policy: chỉ truy cập qua RPC |
+| `rooms` | `code` (unique), `host_token_hash`, `host_auth_uid`, `display_key_hash`, `phase`, `state_version`, `is_locked`, `settings`, `pack_snapshot`, `state` (GameState), `last_activity` | Không policy: chỉ truy cập qua RPC |
 | `room_displays` | `room_id`, `auth_uid` | Không policy: chỉ ghi qua `join_as_display` |
-| `teams` | `room_id`, `name`, `color`, `token_key`, `slogan`, `turn_order` | `select`: thành viên phòng |
 | `players` | `room_id`, `team_key`, `auth_uid` (not null), `name`, `role` | `select`: chính mình hoặc thành viên phòng; `insert`: `auth_uid = auth.uid()` |
 | `commands` | `room_id`, `player_id`, `auth_uid`, `turn_number`, `kind` (CHECK 4 loại, có `choose_difficulty`), `payload`, `status`, `client_request_id` (unique theo phòng) | `insert`: chính mình, đúng phòng; `select`: host của phòng hoặc người gửi |
-| `answers` | nhật ký | `select`: host của phòng |
 | `realtime.messages` | | `select`: thành viên phòng theo topic `room:CODE`; `insert`: chỉ `presence` |
 | Helper | `hash_host_token`, `is_room_host`, `is_room_member`, `is_room_member_by_topic` | `SECURITY DEFINER`, `search_path = ''` |
 | RPC | `create_game_room` (cần đăng nhập, trả `display_key`), `get_room_by_code`, `host_commit_state` (token + CAS + đánh dấu lệnh + `realtime.send`), `host_kick_player`, `join_as_display`, `claim_host`, `server_now` | `SECURITY DEFINER` |
 | Publication | `commands`, `players` | Bỏ `rooms` |
 
-Migration chạy lại được (`drop policy if exists`, kiểm publication trước khi thêm/bớt). Policy `select` của `players` phải có `auth_uid = auth.uid()` vì `insert ... returning` cần đọc dòng vừa tạo, mà `is_room_member` chưa thấy dòng đó.
+Migration chạy lại được (`drop policy if exists`, kiểm publication trước khi thêm/bớt). `schema.sql` là ảnh chụp cho DB mới; DB đang chạy nâng cấp bằng file trong `supabase/migrations/`. Migration 2026-12-09: đổi `rooms.current_turn` → `state` (cột luôn chứa cả GameState); bỏ bảng `teams`, `answers` và cột `players.team_id` (đoàn và lịch sử trả lời nằm trong GameState, không ai đọc các bảng này); `create_game_room(p_code, p_host_token, p_settings, p_pack_snapshot, p_state)` bỏ `p_teams`. Policy `select` của `players` phải có `auth_uid = auth.uid()` vì `insert ... returning` cần đọc dòng vừa tạo, mà `is_room_member` chưa thấy dòng đó.
 
 ### 10.2 Mục tiêu
 
@@ -459,12 +457,12 @@ Migration chạy lại được (`drop policy if exists`, kiểm publication tr�
 | `room_displays` *(mới)* | `room_id`, `auth_uid`, `created_at`: thiết bị Display đã xác thực bằng display key |
 | `players` | Bỏ `select using(true)`; chỉ thành viên cùng phòng đọc được. Phone **không** cần đọc bảng này (lấy players từ GameState) |
 | `commands` | CHECK `kind` thêm `choose_difficulty`. `select`: chỉ host của phòng hoặc chính người gửi |
-| `answers` | `select`: chỉ host của phòng |
+| `teams`, `answers` | **Bỏ** (2026-12-09); dữ liệu nằm trong GameState |
 | `rooms_public` | **Bỏ**; đọc phòng chỉ qua RPC `get_room_by_code` |
 | RPC mới | `server_now()`, `join_as_display(code, key)`, `host_commit_state` gọi `realtime.send` (11.3) |
 | Hàm helper | `is_room_member(room_id)` `SECURITY DEFINER`: host (`host_auth_uid`), player (`players.auth_uid`) hoặc display (`room_displays`) |
 
-### 10.3 GameState (`rooms.current_turn`, mục tiêu)
+### 10.3 GameState (`rooms.state`, mục tiêu)
 
 ```ts
 interface GameState {
@@ -500,7 +498,7 @@ Kích thước ước tính: 30 player + 6 đội + turn ≈ 5–6 KB (OC-5).
 
 | Đối tượng | Quyền |
 |---|---|
-| Host Controller | Ghi `rooms`/`players`/`commands.status` chỉ qua RPC kiểm `hash(host_token)` + CAS. Đọc `commands`, `players`, `answers` của phòng mình (RLS theo `host_auth_uid`) |
+| Host Controller | Ghi `rooms`/`players`/`commands.status` chỉ qua RPC kiểm `hash(host_token)` + CAS. Đọc `commands`, `players` của phòng mình (RLS theo `host_auth_uid`) |
 | Player | Đọc phòng qua RPC; insert `players` (chính mình) và `commands` (chính mình, đúng phòng); nhận Broadcast của phòng mình |
 | Display | Đọc phòng qua RPC; nhận Broadcast sau khi `join_as_display` |
 | Anon bất kỳ | Không `select` được bảng hay view nào để liệt kê phòng |
@@ -547,7 +545,7 @@ Kích thước ước tính: 30 player + 6 đội + turn ≈ 5–6 KB (OC-5).
 2. **Phát state từ database qua Broadcast private:** trong `host_commit_state`, sau khi update thành công:
    ```sql
    perform realtime.send(
-     jsonb_build_object('stateVersion', v_updated.state_version, 'state', v_updated.current_turn),
+     jsonb_build_object('stateVersion', v_updated.state_version, 'state', v_updated.state),
      'state', 'room:' || v_updated.code, true);
    ```
    Client subscribe `channel('room:CODE', { config: { private: true } })`, nghe event `state`.
@@ -590,7 +588,7 @@ Mức mục tiêu: **người chơi tò mò hoặc nghịch** (mở DevTools, th
 
 ### 12.3 `host_token` và `host_auth_uid`
 - `host_token` sinh ngẫu nhiên khi tạo phòng, lưu localStorage của host; server chỉ lưu hash. Dùng để **ghi** (RPC) và để mở Controller trên thiết bị khác.
-- `host_auth_uid` = `auth.uid()` ẩn danh của trình duyệt tạo phòng. Dùng để **đọc** qua RLS (`commands`, `players`, `answers`, Broadcast). Mở Controller trên thiết bị khác: RPC `claim_host(code, host_token)` cập nhật `host_auth_uid` sang thiết bị mới.
+- `host_auth_uid` = `auth.uid()` ẩn danh của trình duyệt tạo phòng. Dùng để **đọc** qua RLS (`commands`, `players`, Broadcast). Mở Controller trên thiết bị khác: RPC `claim_host(code, host_token)` cập nhật `host_auth_uid` sang thiết bị mới.
 
 ### 12.4 Phép thử kiểm chứng
 

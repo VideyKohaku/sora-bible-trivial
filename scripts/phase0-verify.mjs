@@ -54,8 +54,7 @@ const created = await host.sb.rpc('create_game_room', {
   p_host_token: hostToken,
   p_settings: {},
   p_pack_snapshot: {},
-  p_current_turn: { phase: 'LOBBY' },
-  p_teams: [{ name: 'A', color: '#f00', tokenKey: 'x', turnOrder: 0 }],
+  p_state: { phase: 'LOBBY' },
 });
 check('host creates room', !created.error && !!created.data?.display_key, created.error?.message);
 if (created.error) process.exit(1);
@@ -64,7 +63,7 @@ const displayKey = created.data.display_key;
 console.log(`room ${code} ${roomId}`);
 
 const noAuthCreate = await anon.sb.rpc('create_game_room', {
-  p_code: code + 'X', p_host_token: 'x', p_settings: {}, p_pack_snapshot: {}, p_current_turn: {}, p_teams: [],
+  p_code: code + 'X', p_host_token: 'x', p_settings: {}, p_pack_snapshot: {}, p_state: {},
 });
 check('signed-out client cannot create room', !!noAuthCreate.error, noAuthCreate.error?.message);
 
@@ -107,7 +106,7 @@ check('B sees only its own commands', bCmds.data?.length === 1 && bCmds.data[0].
 
 // --- Test E: enumeration ---
 for (const [who, c] of [['stranger', stranger], ['signed-out', anon]]) {
-  for (const t of ['rooms', 'room_displays', 'teams', 'players', 'commands', 'answers']) {
+  for (const t of ['rooms', 'room_displays', 'players', 'commands']) {
     const r = await c.sb.from(t).select('*').limit(5);
     check(`E: ${who} cannot read ${t}`, !!r.error || r.data.length === 0, r.error?.message ?? `${r.data.length} rows`);
   }
@@ -127,6 +126,7 @@ const kick = await pB.sb.rpc('host_kick_player', { p_room_id: roomId, p_host_tok
 check('B: kick with wrong token is rejected', !!kick.error, kick.error?.message);
 const after = await anon.sb.rpc('get_room_by_code', { p_code: code });
 check('B: direct update on rooms has no effect', after.data?.phase === 'LOBBY' && (upd.data?.length ?? 0) === 0, after.data?.phase);
+check('room is read back with its state', after.data?.state?.phase === 'LOBBY', JSON.stringify(after.data?.state));
 
 // --- Broadcast (G1) + test D ---
 const lHost = await listen(host.sb, code);

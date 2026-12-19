@@ -101,7 +101,16 @@ export const localTransport: RoomTransport = {
       stateVersion: room.stateVersion,
       packSnapshot: room.packSnapshot,
       gameState: room.gameState,
+      displayKey: null,
     };
+  },
+
+  async serverNow() {
+    return Date.now();
+  },
+
+  async joinAsDisplay() {
+    // Every tab of one browser already reads the room.
   },
 
   async getRoom(code) {

@@ -1,5 +1,6 @@
 -- Team Quiz Board Race: Supabase schema (matches system design 1.1, sections 10.2, 10.4, 11.3, 12, 13, 21)
--- Safe to re-run. Before running:
+-- Full schema for a new database; safe to re-run. A database built before a change is upgraded by supabase/migrations/ instead.
+-- Before running:
 --   1. Enable Anonymous Sign-Ins (Authentication -> Providers).
 --   2. Enable Realtime Authorization / private channels, turn off "Allow public access" (Realtime -> Settings).
 
@@ -18,7 +19,7 @@ create table if not exists public.rooms (
   is_locked boolean not null default false,
   settings jsonb not null default '{}'::jsonb,
   pack_snapshot jsonb not null,
-  current_turn jsonb not null,
+  state jsonb not null,
   last_activity timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
@@ -32,21 +33,9 @@ create table if not exists public.room_displays (
   primary key (room_id, auth_uid)
 );
 
-create table if not exists public.teams (
-  id uuid primary key default gen_random_uuid(),
-  room_id uuid not null references public.rooms(id) on delete cascade,
-  name text not null,
-  color text not null,
-  token_key text not null,
-  slogan text not null default '',
-  turn_order integer not null default 0,
-  created_at timestamptz not null default now()
-);
-
 create table if not exists public.players (
   id uuid primary key default gen_random_uuid(),
   room_id uuid not null references public.rooms(id) on delete cascade,
-  team_id uuid references public.teams(id) on delete set null,
   team_key text not null default 'team-1',
   auth_uid uuid not null,
   name text not null,
@@ -69,17 +58,6 @@ create table if not exists public.commands (
   unique (room_id, client_request_id)
 );
 create index if not exists commands_room_pending_idx on public.commands (room_id, status, created_at);
-
-create table if not exists public.answers (
-  id uuid primary key default gen_random_uuid(),
-  room_id uuid not null references public.rooms(id) on delete cascade,
-  team_id text not null,
-  player_id text,
-  question_id text not null,
-  choice integer,
-  is_correct boolean not null default false,
-  created_at timestamptz not null default now()
-);
 
 -- Old view removed: rooms are read only through RPC get_room_by_code (10.2)
 drop view if exists public.rooms_public;
@@ -143,18 +121,11 @@ $$;
 
 alter table public.rooms enable row level security;
 alter table public.room_displays enable row level security;
-alter table public.teams enable row level security;
 alter table public.players enable row level security;
 alter table public.commands enable row level security;
-alter table public.answers enable row level security;
 
 -- rooms, room_displays: no policies, so clients cannot read or write them directly, only through RPC
 drop policy if exists "rooms_no_direct_write" on public.rooms;
-
-drop policy if exists "teams_select_by_room" on public.teams;
-drop policy if exists "teams_select_member" on public.teams;
-create policy "teams_select_member" on public.teams for select to authenticated
-  using (public.is_room_member(room_id));
 
 drop policy if exists "players_select_by_room" on public.players;
 drop policy if exists "players_select_member" on public.players;
@@ -180,11 +151,6 @@ create policy "commands_insert_self" on public.commands for insert to authentica
       where p.id = player_id and p.room_id = commands.room_id and p.auth_uid = auth.uid()
     )
   );
-
-drop policy if exists "answers_select_all" on public.answers;
-drop policy if exists "answers_select_host" on public.answers;
-create policy "answers_select_host" on public.answers for select to authenticated
-  using (public.is_room_host(room_id));
 
 -- ============ RLS on realtime.messages (11.3, checklist 21 item 3) ============
 
@@ -217,8 +183,7 @@ create or replace function public.create_game_room(
   p_host_token text,
   p_settings jsonb,
   p_pack_snapshot jsonb,
-  p_current_turn jsonb,
-  p_teams jsonb
+  p_state jsonb
 )
 returns jsonb
 language plpgsql
@@ -227,39 +192,25 @@ set search_path = ''
 as $$
 declare
   v_room public.rooms;
-  v_team jsonb;
   v_display_key text := encode(extensions.gen_random_bytes(16), 'hex');
 begin
   if auth.uid() is null then
     raise exception 'AUTH_REQUIRED';
   end if;
 
-  insert into public.rooms (code, host_token_hash, host_auth_uid, display_key_hash, phase, state_version, settings, pack_snapshot, current_turn)
+  insert into public.rooms (code, host_token_hash, host_auth_uid, display_key_hash, phase, state_version, settings, pack_snapshot, state)
   values (
     upper(p_code),
     public.hash_host_token(p_host_token),
     auth.uid(),
     public.hash_host_token(v_display_key),
-    coalesce(p_current_turn->>'phase', 'LOBBY'),
+    coalesce(p_state->>'phase', 'LOBBY'),
     1,
     p_settings,
     p_pack_snapshot,
-    p_current_turn
+    p_state
   )
   returning * into v_room;
-
-  for v_team in select * from jsonb_array_elements(p_teams)
-  loop
-    insert into public.teams (room_id, name, color, token_key, slogan, turn_order)
-    values (
-      v_room.id,
-      v_team->>'name',
-      v_team->>'color',
-      v_team->>'tokenKey',
-      coalesce(v_team->>'slogan', ''),
-      coalesce((v_team->>'turnOrder')::int, 0)
-    );
-  end loop;
 
   return jsonb_build_object(
     'id', v_room.id,
@@ -269,7 +220,7 @@ begin
     'is_locked', v_room.is_locked,
     'settings', v_room.settings,
     'pack_snapshot', v_room.pack_snapshot,
-    'current_turn', v_room.current_turn,
+    'state', v_room.state,
     'display_key', v_display_key
   );
 end;
@@ -291,7 +242,7 @@ as $$
     'is_locked', r.is_locked,
     'settings', r.settings,
     'pack_snapshot', r.pack_snapshot,
-    'current_turn', r.current_turn,
+    'state', r.state,
     'last_activity', r.last_activity
   )
   from public.rooms r
@@ -318,7 +269,7 @@ declare
 begin
   update public.rooms
   set
-    current_turn = p_next_state,
+    state = p_next_state,
     phase = coalesce(p_next_state->>'phase', phase),
     state_version = state_version + 1,
     is_locked = coalesce((p_next_state->>'isLocked')::boolean, is_locked),
@@ -343,7 +294,7 @@ begin
   end if;
 
   perform realtime.send(
-    jsonb_build_object('stateVersion', v_updated.state_version, 'state', v_updated.current_turn),
+    jsonb_build_object('stateVersion', v_updated.state_version, 'state', v_updated.state),
     'state',
     'room:' || v_updated.code,
     true
@@ -353,7 +304,7 @@ begin
     'id', v_updated.id,
     'state_version', v_updated.state_version,
     'phase', v_updated.phase,
-    'current_turn', v_updated.current_turn
+    'state', v_updated.state
   );
 end;
 $$;

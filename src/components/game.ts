@@ -36,6 +36,25 @@ export function turnContent(state: GameState, pack: GamePack) {
 
 export const teamName = (state: GameState, id: string) => state.teams.find((team) => team.id === id)?.name ?? id;
 
+/** Names of the turns still to play in this round after the current one, in order (a team that loses its turn is left out). */
+export function turnsLeftInRound(state: GameState): string[] {
+  const later = state.teams.slice(state.activeTeamIndex + 1).filter((team) => !team.skipNext);
+  const extraTurnTeam = state.turn?.extraTurnGranted ? state.teams[state.activeTeamIndex] : null;
+  return [...(extraTurnTeam ? [extraTurnTeam] : []), ...later].map((team) => team.name);
+}
+
+/** Last-round banner, so the host and the room know which turns remain before the results. */
+export function lastRoundNotice(state: GameState): string {
+  const remaining = turnsLeftInRound(state);
+  return remaining.length ? `Vòng cuối! Còn lượt: ${remaining.join(', ')}` : 'Vòng cuối! Đây là lượt cuối cùng';
+}
+
+/** Host button label: says how many turns are left before the results if the last round is called now. */
+export function lastRoundButtonLabel(state: GameState): string {
+  const count = turnsLeftInRound(state).length;
+  return count ? `Vòng cuối (thêm ${count} lượt nữa)` : 'Vòng cuối (kết thúc sau lượt này)';
+}
+
 /** Full length of the current phase timer, for the Timer bar. */
 export function phaseTotalSec(state: GameState, pack: GamePack): number {
   const { turn, challenge } = turnContent(state, pack);
